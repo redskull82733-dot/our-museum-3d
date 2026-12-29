@@ -146,17 +146,17 @@
     /* Proposal Card UI */
     #proposal-ui {
       position: fixed;
-      bottom: 76px;
+      bottom: 72px;
       left: 50%;
       transform: translateX(-50%) translateY(20px);
       z-index: 25;
       width: calc(100% - 28px);
-      max-width: 420px;
-      background: rgba(20, 14, 22, 0.86);
-      backdrop-filter: blur(14px);
+      max-width: 390px;
+      background: rgba(20, 14, 22, 0.82);
+      backdrop-filter: blur(12px);
       border: 1px solid rgba(242, 211, 121, 0.45);
-      border-radius: 22px;
-      padding: 20px 18px;
+      border-radius: 20px;
+      padding: 13px 16px;
       text-align: center;
       box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
       opacity: 0;
@@ -478,9 +478,12 @@
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
+    controls.enablePan = true;
+    controls.screenSpacePanning = false;
+    controls.panSpeed = 1.1;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controls.minPolarAngle = 0.35;
-    controls.minDistance = 1.8;
+    controls.minDistance = 0.6;
     controls.maxDistance = 12;
     controls.target.set(0, 1.6, 2);
 
@@ -564,39 +567,229 @@
     ceiling.position.y = roomHeight;
     scene.add(ceiling);
 
-    // Feature Wall Title Plaque
-    function createWallTitleTexture(title, subtitle) {
-      const c = document.createElement('canvas');
-      c.width = 1024;
-      c.height = 320;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#161418';
-      ctx.fillRect(0, 0, c.width, c.height);
+    // Feature Wall Interactive Proposal Screen (matching reference photo)
+    const wallScreenCanvas = document.createElement('canvas');
+    wallScreenCanvas.width = 1280;
+    wallScreenCanvas.height = 720;
+    const wallScreenCtx = wallScreenCanvas.getContext('2d');
+    const wallScreenTex = new THREE.CanvasTexture(wallScreenCanvas);
+    wallScreenTex.colorSpace = THREE.SRGBColorSpace;
+    const wallScreenHitboxes = { yes: null, no: null };
 
-      ctx.strokeStyle = '#d8b058';
-      ctx.lineWidth = 4;
-      ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
-
-      ctx.fillStyle = '#f3d485';
-      ctx.font = '600 78px Georgia, serif';
-      ctx.textAlign = 'center';
-      ctx.fillText(title, c.width / 2, 145);
-
-      ctx.fillStyle = '#dcd0c5';
-      ctx.font = 'italic 30px Georgia, serif';
-      ctx.fillText(subtitle, c.width / 2, 225);
-
-      const tex = new THREE.CanvasTexture(c);
-      tex.colorSpace = THREE.SRGBColorSpace;
-      return tex;
+    function drawRoundRect(ctx, x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.roundRect(x, y, w, h, r);
+      ctx.closePath();
     }
 
+    function drawProposalWallScreen(noClicks = 0, isCelebrating = false) {
+      const ctx = wallScreenCtx;
+      const W = wallScreenCanvas.width;
+      const H = wallScreenCanvas.height;
+
+      // Outer dark frame border
+      ctx.fillStyle = '#18161a';
+      ctx.fillRect(0, 0, W, H);
+
+      // Warm cream screen background
+      ctx.fillStyle = '#faf6f0';
+      ctx.fillRect(24, 24, W - 48, H - 48);
+
+      // Subtle inner border shadow
+      ctx.strokeStyle = 'rgba(0, 0, 0, 0.08)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(26, 26, W - 52, H - 52);
+
+      // Cute white kitty holding a red heart at top center
+      const cx = W / 2;
+      const ky = 165;
+
+      // Kitty ears
+      ctx.fillStyle = '#ffffff';
+      ctx.strokeStyle = '#3c312e';
+      ctx.lineWidth = 5;
+      // Left ear
+      ctx.beginPath();
+      ctx.moveTo(cx - 56, ky - 28);
+      ctx.lineTo(cx - 64, ky - 78);
+      ctx.lineTo(cx - 20, ky - 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // Right ear
+      ctx.beginPath();
+      ctx.moveTo(cx + 56, ky - 28);
+      ctx.lineTo(cx + 64, ky - 78);
+      ctx.lineTo(cx + 20, ky - 52);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Inner pink ears
+      ctx.fillStyle = '#f9a8b8';
+      ctx.beginPath();
+      ctx.moveTo(cx - 51, ky - 36);
+      ctx.lineTo(cx - 55, ky - 64);
+      ctx.lineTo(cx - 28, ky - 48);
+      ctx.closePath();
+      ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(cx + 51, ky - 36);
+      ctx.lineTo(cx + 55, ky - 64);
+      ctx.lineTo(cx + 28, ky - 48);
+      ctx.closePath();
+      ctx.fill();
+
+      // Kitty body
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath();
+      ctx.ellipse(cx, ky + 58, 44, 38, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Kitty head
+      ctx.beginPath();
+      ctx.ellipse(cx, ky - 12, 62, 48, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Kitty eyes & blush
+      ctx.fillStyle = '#2d2422';
+      ctx.beginPath(); ctx.arc(cx - 24, ky - 14, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 24, ky - 14, 6, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(cx - 26, ky - 16, 2, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(cx + 22, ky - 16, 2, 0, Math.PI * 2); ctx.fill();
+
+      ctx.fillStyle = 'rgba(244, 143, 166, 0.55)';
+      ctx.beginPath(); ctx.ellipse(cx - 38, ky - 2, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + 38, ky - 2, 10, 6, 0, 0, Math.PI * 2); ctx.fill();
+
+      // Kitty nose & mouth
+      ctx.fillStyle = '#f28ca2';
+      ctx.beginPath(); ctx.ellipse(cx, ky - 6, 5, 3.5, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#3c312e';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(cx - 6, ky + 1, 6, 0, Math.PI);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(cx + 6, ky + 1, 6, 0, Math.PI);
+      ctx.stroke();
+
+      // Whiskers
+      ctx.lineWidth = 2.5;
+      [-1, 1].forEach((dir) => {
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * 48, ky - 14); ctx.lineTo(cx + dir * 74, ky - 18);
+        ctx.moveTo(cx + dir * 48, ky - 6); ctx.lineTo(cx + dir * 76, ky - 6);
+        ctx.stroke();
+      });
+
+      // Red heart held by kitty
+      ctx.fillStyle = '#e53958';
+      ctx.beginPath();
+      ctx.moveTo(cx, ky + 72);
+      ctx.bezierCurveTo(cx - 28, ky + 50, cx - 26, ky + 28, cx, ky + 42);
+      ctx.bezierCurveTo(cx + 26, ky + 28, cx + 28, ky + 50, cx, ky + 72);
+      ctx.fill();
+
+      if (isCelebrating) {
+        ctx.fillStyle = '#2c1f21';
+        ctx.font = '600 68px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Forever Starts Now ♥', cx, 395);
+
+        ctx.fillStyle = '#d8436e';
+        ctx.font = 'italic 36px Georgia, serif';
+        ctx.fillText('Better Together — Today, Tomorrow, Always', cx, 480);
+        wallScreenHitboxes.yes = null;
+        wallScreenHitboxes.no = null;
+      } else {
+        // Main Question
+        ctx.fillStyle = '#261d1c';
+        ctx.font = '500 72px Georgia, "Times New Roman", serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Will you marry me? 🥺❤️', cx, 370);
+
+        // Dynamic Yes (grows) & No (shrinks 4 times) buttons
+        const yesScale = 1 + noClicks * 0.25;
+        const noScale = Math.max(0, 1 - noClicks * 0.25);
+
+        const baseBtnW = 240;
+        const baseBtnH = 82;
+        const yesW = baseBtnW * yesScale;
+        const yesH = baseBtnH * yesScale;
+        const noW = baseBtnW * noScale;
+        const noH = baseBtnH * noScale;
+
+        const gap = noScale > 0 ? 44 : 0;
+        const totalW = yesW + noW + gap;
+        const startX = cx - totalW / 2;
+        const btnCenterY = 530;
+
+        // Yes button (rose pink pill)
+        const yesX = startX;
+        const yesY = btnCenterY - yesH / 2;
+        ctx.save();
+        ctx.shadowColor = 'rgba(220, 68, 108, 0.28)';
+        ctx.shadowBlur = 18;
+        ctx.shadowOffsetY = 6;
+        ctx.fillStyle = '#df4b73';
+        drawRoundRect(ctx, yesX, yesY, yesW, yesH, yesH / 2);
+        ctx.fill();
+        ctx.restore();
+
+        ctx.fillStyle = '#ffffff';
+        ctx.font = `600 ${Math.round(36 * yesScale)}px "Segoe UI", sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('Yes', yesX + yesW / 2, btnCenterY + 2);
+        wallScreenHitboxes.yes = { x: yesX / W, y: yesY / H, w: yesW / W, h: yesH / H };
+
+        // No button (soft white pill, shrinks 4 times and disappears on 4th click)
+        if (noScale > 0.05) {
+          const noX = yesX + yesW + gap;
+          const noY = btnCenterY - noH / 2;
+          ctx.save();
+          ctx.shadowColor = 'rgba(0, 0, 0, 0.12)';
+          ctx.shadowBlur = 14;
+          ctx.shadowOffsetY = 4;
+          ctx.fillStyle = '#ffffff';
+          drawRoundRect(ctx, noX, noY, noW, noH, noH / 2);
+          ctx.fill();
+          ctx.restore();
+
+          ctx.strokeStyle = 'rgba(0, 0, 0, 0.1)';
+          ctx.lineWidth = 2;
+          drawRoundRect(ctx, noX, noY, noW, noH, noH / 2);
+          ctx.stroke();
+
+          ctx.fillStyle = '#332b2a';
+          ctx.font = `500 ${Math.max(12, Math.round(34 * noScale))}px "Segoe UI", sans-serif`;
+          ctx.fillText('No', noX + noW / 2, btnCenterY + 2);
+          wallScreenHitboxes.no = { x: noX / W, y: noY / H, w: noW / W, h: noH / H };
+        } else {
+          wallScreenHitboxes.no = null;
+        }
+      }
+
+      wallScreenTex.needsUpdate = true;
+    }
+
+    drawProposalWallScreen(0, false);
+
     const wallTitleMat = new THREE.MeshStandardMaterial({
-      map: createWallTitleTexture(CONFIG.wallTitle, CONFIG.wallSubtitle),
-      roughness: 0.4,
+      map: wallScreenTex,
+      roughness: 0.35,
+      emissive: new THREE.Color(0xffffff),
+      emissiveMap: wallScreenTex,
+      emissiveIntensity: 0.28,
     });
-    const wallTitleMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), wallTitleMat);
-    wallTitleMesh.position.set(0, 3.65, -roomLength / 2 + 0.04);
+    const wallTitleMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.15), wallTitleMat);
+    wallTitleMesh.position.set(0, 3.25, -roomLength / 2 + 0.05);
     scene.add(wallTitleMesh);
 
     // =========================================================
@@ -853,53 +1046,269 @@
       }
     }
 
-    // Simple fallback sculpted couple if no file is uploaded yet
+    // Sculpted 3D couple matching reference photo (used when no .glb/.png is uploaded)
+    function createChevronKurtiTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#18181c';
+      ctx.fillRect(0, 0, 256, 256);
+      ctx.strokeStyle = 'rgba(235, 232, 228, 0.78)';
+      ctx.lineWidth = 4;
+      for (let y = -16; y < 280; y += 22) {
+        ctx.beginPath();
+        for (let x = 0; x <= 256; x += 32) {
+          const py = y + ((x / 32) % 2 === 0 ? 0 : 12);
+          if (x === 0) ctx.moveTo(x, py);
+          else ctx.lineTo(x, py);
+        }
+        ctx.stroke();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(2, 2);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
     function buildFallbackCouple() {
       clearCoupleAnchor();
       const group = new THREE.Group();
-      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.6 });
-      const dressMat = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.65 });
-      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x16389c, roughness: 0.55 });
-      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2a2c32, roughness: 0.7 });
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x181414, roughness: 0.8 });
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xebb48d, roughness: 0.55 });
+      const boySkinMat = new THREE.MeshStandardMaterial({ color: 0xe2a77e, roughness: 0.58 });
+      const kurtiMat = new THREE.MeshStandardMaterial({ map: createChevronKurtiTexture(), roughness: 0.65 });
+      const blackClothMat = new THREE.MeshStandardMaterial({ color: 0x16161a, roughness: 0.7 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x1943a8, roughness: 0.55 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x26282e, roughness: 0.72 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x171211, roughness: 0.78 });
+      const whiteShoeMat = new THREE.MeshStandardMaterial({ color: 0xf4f4f6, roughness: 0.4 });
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1a1210, roughness: 0.3 });
+      const lipMat = new THREE.MeshStandardMaterial({ color: 0xc95c68, roughness: 0.45 });
+      const watchMat = new THREE.MeshStandardMaterial({ color: 0x111114, metalness: 0.6, roughness: 0.3 });
 
-      // Standing girl (left)
+      // ---------------------------------------------------------
+      // 1. STANDING GIRL (Left side, facing boy slightly)
+      // ---------------------------------------------------------
       const girl = new THREE.Group();
-      girl.position.set(-0.48, 0, 0);
-      const gDress = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 24), dressMat);
-      gDress.position.y = 0.75;
-      girl.add(gDress);
-      const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), skinMat);
-      gHead.position.y = 1.52;
+      girl.position.set(-0.5, 0, 0);
+      girl.rotation.y = 0.28;
+
+      // Black heeled sandals + feet
+      [-0.1, 0.1].forEach((x) => {
+        const heel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.05, 0.15), blackClothMat);
+        heel.position.set(x, 0.025, 0.02);
+        girl.add(heel);
+        const foot = new THREE.Mesh(new THREE.BoxGeometry(0.075, 0.04, 0.13), skinMat);
+        foot.position.set(x, 0.055, 0.03);
+        girl.add(foot);
+      });
+
+      // Black palazzo pants (two wide legs)
+      [-0.1, 0.1].forEach((x) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.105, 0.58, 18), blackClothMat);
+        leg.position.set(x, 0.35, 0);
+        leg.castShadow = true;
+        girl.add(leg);
+      });
+
+      // Chevron-striped Kurti skirt + bodice
+      const gSkirt = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.28, 0.62, 24), kurtiMat);
+      gSkirt.position.y = 0.88;
+      gSkirt.castShadow = true;
+      girl.add(gSkirt);
+
+      const gBodice = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.145, 0.32, 20), kurtiMat);
+      gBodice.position.y = 1.31;
+      gBodice.castShadow = true;
+      girl.add(gBodice);
+
+      // Flared sleeves + arms raised with hands near chest
+      [-1, 1].forEach((side) => {
+        const sleeve = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 16), kurtiMat);
+        sleeve.position.set(side * 0.2, 1.32, 0.02);
+        sleeve.rotation.z = side * 0.45;
+        girl.add(sleeve);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.032, 0.24, 12), skinMat);
+        forearm.position.set(side * 0.12, 1.32, 0.14);
+        forearm.rotation.z = -side * 0.72;
+        forearm.rotation.x = 0.55;
+        girl.add(forearm);
+
+        const hand = new THREE.Mesh(new THREE.SphereGeometry(0.042, 12, 12), skinMat);
+        hand.position.set(side * 0.045, 1.38, 0.21);
+        girl.add(hand);
+      });
+
+      // Neck & Head
+      const gNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.06, 0.1, 14), skinMat);
+      gNeck.position.y = 1.5;
+      girl.add(gNeck);
+
+      const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 24), skinMat);
+      gHead.position.y = 1.66;
+      gHead.castShadow = true;
       girl.add(gHead);
-      const gHair = new THREE.Mesh(new THREE.SphereGeometry(0.195, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
-      gHair.position.set(0, 1.55, -0.02);
-      girl.add(gHair);
+
+      // Cute eyes & smile
+      [-0.055, 0.055].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.02, 10, 10), eyeMat);
+        eye.position.set(ex, 1.67, 0.148);
+        girl.add(eye);
+      });
+      const gSmile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.008, 8, 16, Math.PI), lipMat);
+      gSmile.position.set(0, 1.61, 0.15);
+      gSmile.rotation.x = Math.PI;
+      girl.add(gSmile);
+
+      // Hair crown + framing strands + ponytail
+      const gHairTop = new THREE.Mesh(new THREE.SphereGeometry(0.175, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.58), hairMat);
+      gHairTop.position.set(0, 1.68, -0.02);
+      girl.add(gHairTop);
+
+      const gPonytail = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.36, 16), hairMat);
+      gPonytail.position.set(0, 1.52, -0.17);
+      gPonytail.rotation.x = -0.35;
+      girl.add(gPonytail);
+
+      [-0.12, 0.12].forEach((sx) => {
+        const strand = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.015, 0.22, 10), hairMat);
+        strand.position.set(sx, 1.62, 0.09);
+        strand.rotation.z = sx > 0 ? -0.15 : 0.15;
+        girl.add(strand);
+      });
+
       group.add(girl);
 
-      // Kneeling boy (right)
+      // ---------------------------------------------------------
+      // 2. KNEELING BOY (Right side, facing girl)
+      // ---------------------------------------------------------
       const boy = new THREE.Group();
-      boy.position.set(0.45, 0, 0.05);
-      const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.36), pantsMat);
-      bLeg.position.y = 0.26;
-      boy.add(bLeg);
-      const bTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.65, 20), shirtMat);
-      bTorso.position.y = 0.82;
-      boy.add(bTorso);
-      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.175, 24, 24), skinMat);
-      bHead.position.y = 1.32;
-      boy.add(bHead);
-      const bHair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
-      bHair.position.y = 1.36;
-      boy.add(bHair);
+      boy.position.set(0.46, 0, 0.06);
+      boy.rotation.y = -0.45;
 
-      // Red velvet ring box
-      const ringBox = new THREE.Mesh(
-        new THREE.BoxGeometry(0.12, 0.1, 0.12),
-        new THREE.MeshStandardMaterial({ color: 0x8a0d24, roughness: 0.4 })
+      // Left leg kneeling on pedestal
+      const bLeftThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.44, 16), pantsMat);
+      bLeftThigh.position.set(0.11, 0.28, -0.02);
+      boy.add(bLeftThigh);
+
+      const bLeftShin = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.065, 0.42, 16), pantsMat);
+      bLeftShin.position.set(0.11, 0.08, -0.2);
+      bLeftShin.rotation.x = Math.PI / 2;
+      boy.add(bLeftShin);
+
+      const bLeftShoe = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 0.18), whiteShoeMat);
+      bLeftShoe.position.set(0.11, 0.09, -0.42);
+      boy.add(bLeftShoe);
+
+      // Right leg bent forward with white sneaker flat on pedestal
+      const bRightShin = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.42, 16), pantsMat);
+      bRightShin.position.set(-0.12, 0.27, 0.26);
+      boy.add(bRightShin);
+
+      const bRightThigh = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.38, 16), pantsMat);
+      bRightThigh.position.set(-0.12, 0.46, 0.1);
+      bRightThigh.rotation.x = Math.PI / 2.2;
+      boy.add(bRightThigh);
+
+      const bRightShoe = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.09, 0.22), whiteShoeMat);
+      bRightShoe.position.set(-0.12, 0.045, 0.3);
+      boy.add(bRightShoe);
+
+      // Pelvis & Royal Blue Shirt Torso
+      const bHip = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.18, 0.2, 18), pantsMat);
+      bHip.position.y = 0.52;
+      boy.add(bHip);
+
+      const bTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.17, 0.54, 20), shirtMat);
+      bTorso.position.y = 0.86;
+      bTorso.castShadow = true;
+      boy.add(bTorso);
+
+      // Neck & Head + Beard + Styled Hair
+      const bNeck = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.068, 0.1, 14), boySkinMat);
+      bNeck.position.y = 1.16;
+      boy.add(bNeck);
+
+      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.165, 24, 24), boySkinMat);
+      bHead.position.y = 1.32;
+      bHead.castShadow = true;
+      boy.add(bHead);
+
+      // Beard/stubble
+      const bBeard = new THREE.Mesh(
+        new THREE.SphereGeometry(0.168, 20, 16, 0, Math.PI * 2, Math.PI * 0.55, Math.PI * 0.42),
+        hairMat
       );
-      ringBox.position.set(-0.32, 0.98, 0.08);
-      boy.add(ringBox);
+      bBeard.position.set(0, 1.31, 0.008);
+      boy.add(bBeard);
+
+      // Eyes & Smile
+      [-0.055, 0.055].forEach((ex) => {
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.019, 10, 10), eyeMat);
+        eye.position.set(ex, 1.34, 0.148);
+        boy.add(eye);
+      });
+      const bSmile = new THREE.Mesh(new THREE.TorusGeometry(0.035, 0.007, 8, 16, Math.PI), lipMat);
+      bSmile.position.set(0, 1.27, 0.155);
+      bSmile.rotation.x = Math.PI;
+      boy.add(bSmile);
+
+      // Styled Hair
+      const bHair = new THREE.Mesh(new THREE.SphereGeometry(0.175, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.52), hairMat);
+      bHair.position.set(0, 1.35, -0.01);
+      boy.add(bHair);
+      const bHairQuiff = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.08, 0.16), hairMat);
+      bHairQuiff.position.set(0, 1.47, 0.05);
+      bHairQuiff.rotation.x = -0.25;
+      boy.add(bHairQuiff);
+
+      // Arms reaching forward holding open red velvet ring box
+      [-1, 1].forEach((side) => {
+        const upperArm = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.048, 0.28, 12), shirtMat);
+        upperArm.position.set(side * 0.2, 0.96, 0.1);
+        upperArm.rotation.x = -0.95;
+        upperArm.rotation.z = side * 0.25;
+        boy.add(upperArm);
+
+        const forearm = new THREE.Mesh(new THREE.CylinderGeometry(0.042, 0.036, 0.24, 12), boySkinMat);
+        forearm.position.set(side * 0.12, 0.95, 0.3);
+        forearm.rotation.x = -1.25;
+        forearm.rotation.z = -side * 0.35;
+        boy.add(forearm);
+      });
+
+      // Wristwatch on left arm
+      const watch = new THREE.Mesh(new THREE.CylinderGeometry(0.044, 0.044, 0.035, 14), watchMat);
+      watch.position.set(-0.1, 0.96, 0.34);
+      watch.rotation.x = -1.25;
+      boy.add(watch);
+
+      // Open Red Velvet Ring Box + Sparkling Diamond Ring
+      const velvetMat = new THREE.MeshStandardMaterial({ color: 0x8a0c22, roughness: 0.45 });
+      const boxBase = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.06, 0.11), velvetMat);
+      boxBase.position.set(0, 0.99, 0.42);
+      boy.add(boxBase);
+
+      const boxLid = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.08, 0.02), velvetMat);
+      boxLid.position.set(0, 1.05, 0.37);
+      boxLid.rotation.x = -0.45;
+      boy.add(boxLid);
+
+      const ringBand = new THREE.Mesh(
+        new THREE.TorusGeometry(0.022, 0.005, 8, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf4d578, metalness: 0.9, roughness: 0.15 })
+      );
+      ringBand.position.set(0, 1.03, 0.42);
+      boy.add(ringBand);
+
+      const diamond = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.018, 0),
+        new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdff6ff, emissiveIntensity: 0.9, roughness: 0.05 })
+      );
+      diamond.position.set(0, 1.055, 0.42);
+      boy.add(diamond);
 
       group.add(boy);
       coupleAnchor.add(group);
@@ -993,6 +1402,7 @@
       celebrating = true;
       document.getElementById('proposal-ui').classList.remove('visible');
       document.getElementById('celebration-banner').classList.add('visible');
+      drawProposalWallScreen(noCount, true);
 
       const colors = [0xff4d7d, 0xff85a2, 0xf2d379, 0xd91e4f];
       for (let i = 0; i < 95; i++) {
@@ -1021,18 +1431,46 @@
     }
 
     // =========================================================
-    // 9. CAMERA GLIDE VIEWS & PROPOSAL INTERACTION
+    // 9. CAMERA GLIDE VIEWS, FREE NAVIGATION & PROPOSAL INTERACTION
     // =========================================================
     const VIEWS = {
       entrance: { pos: new THREE.Vector3(0, 1.9, 8.8), target: new THREE.Vector3(0, 1.7, 1.5), showProposal: false },
-      left:     { pos: new THREE.Vector3(1.4, 2.2, 0.5), target: new THREE.Vector3(-5.0, 2.3, 0.5), showProposal: false },
-      right:    { pos: new THREE.Vector3(-1.4, 2.2, 0.5), target: new THREE.Vector3(5.0, 2.3, 0.5), showProposal: false },
-      proposal: { pos: new THREE.Vector3(0, 1.85, -3.5), target: new THREE.Vector3(0, 1.35, -7.2), showProposal: true },
+      left:     { pos: new THREE.Vector3(-1.8, 2.2, 5.0), target: new THREE.Vector3(-5.1, 2.35, 5.0), showProposal: false },
+      right:    { pos: new THREE.Vector3(1.8, 2.2, 5.0), target: new THREE.Vector3(5.1, 2.35, 5.0), showProposal: false },
+      proposal: { pos: new THREE.Vector3(0, 1.95, -2.6), target: new THREE.Vector3(0, 1.65, -7.2), showProposal: true },
     };
 
+    const LEFT_WALL_Z = [5.0, 0.5, -4.0];
+    const RIGHT_WALL_Z = [5.0, 0.5, -4.0];
+    let leftWallIdx = 0;
+    let rightWallIdx = 0;
     let activeGlide = null;
 
+    function focusPhotoFrame(idx) {
+      const p = framePositions[idx];
+      if (!p) return;
+      const isLeft = p.x < 0;
+      const camX = isLeft ? p.x + 3.0 : p.x - 3.0;
+      activeGlide = {
+        pos: new THREE.Vector3(camX, 2.3, p.z),
+        target: new THREE.Vector3(p.x, 2.35, p.z),
+      };
+      document.getElementById('proposal-ui').classList.remove('visible');
+    }
+
     function goToView(name) {
+      if (name === 'left') {
+        focusPhotoFrame(leftWallIdx);
+        leftWallIdx = (leftWallIdx + 1) % LEFT_WALL_Z.length;
+        showStatus(`Left Wall Photo #${((leftWallIdx + 2) % 3) + 1} (Tap again for next)`);
+        return;
+      }
+      if (name === 'right') {
+        focusPhotoFrame(3 + rightWallIdx);
+        rightWallIdx = (rightWallIdx + 1) % RIGHT_WALL_Z.length;
+        showStatus(`Right Wall Photo #${((rightWallIdx + 2) % 3) + 4} (Tap again for next)`);
+        return;
+      }
       const v = VIEWS[name];
       if (!v) return;
       activeGlide = { pos: v.pos.clone(), target: v.target.clone() };
@@ -1055,35 +1493,123 @@
     document.getElementById('enter-btn').addEventListener('click', () => {
       document.getElementById('entrance-overlay').classList.add('hidden');
       goToView('entrance');
+      showStatus('Slide or tap any photo / floor to explore');
     });
 
-    // Growing "Yes" Button Logic
+    // Growing "Yes" & 4-step Shrinking "No" Logic (synced with 3D wall screen)
     const yesBtn = document.getElementById('yes-btn');
     const noBtn = document.getElementById('no-btn');
     const noMessages = [
       'Are you sure? 🥺',
       'Think again! 💭',
       'Pretty please? 🌹',
-      'My heart is right here ♥',
-      'Just tap Yes already! 😄',
+      'Last chance! ♥',
     ];
     let noCount = 0;
 
-    noBtn.addEventListener('click', () => {
+    function handleNoClick() {
+      if (celebrating || noCount >= 4) return;
       noCount++;
-      const scale = Math.min(1 + noCount * 0.24, 2.35);
-      yesBtn.style.transform = `scale(${scale})`;
+      const yesScale = 1 + noCount * 0.25;
+      const noScale = Math.max(0, 1 - noCount * 0.25);
+
+      yesBtn.style.transform = `scale(${yesScale})`;
       yesBtn.style.margin = `${noCount * 4}px ${noCount * 8}px`;
-      noBtn.textContent = noMessages[(noCount - 1) % noMessages.length];
-      if (noCount >= 5) {
-        noBtn.style.opacity = '0.55';
-        noBtn.style.fontSize = '12px';
+
+      if (noCount >= 4 || noScale <= 0.05) {
+        noBtn.style.transform = 'scale(0)';
+        noBtn.style.opacity = '0';
+        noBtn.style.pointerEvents = 'none';
+        noBtn.style.width = '0px';
+        noBtn.style.padding = '0px';
+        noBtn.style.margin = '0px';
+        noBtn.style.border = 'none';
+      } else {
+        noBtn.style.transform = `scale(${noScale})`;
+        noBtn.textContent = noMessages[(noCount - 1) % noMessages.length];
+      }
+
+      drawProposalWallScreen(noCount, false);
+    }
+
+    function handleYesClick() {
+      startCelebration();
+    }
+
+    noBtn.addEventListener('click', handleNoClick);
+    yesBtn.addEventListener('click', handleYesClick);
+
+    // 3D Raycasting: Tap any photo frame, tap floor to walk, or tap Yes/No on back wall screen
+    const raycaster = new THREE.Raycaster();
+    const pointerNDC = new THREE.Vector2();
+    let pointerDownPos = null;
+
+    renderer.domElement.addEventListener('pointerdown', (e) => {
+      pointerDownPos = { x: e.clientX, y: e.clientY };
+    });
+
+    renderer.domElement.addEventListener('pointerup', (e) => {
+      if (!pointerDownPos) return;
+      const dist = Math.hypot(e.clientX - pointerDownPos.x, e.clientY - pointerDownPos.y);
+      pointerDownPos = null;
+      if (dist > 8) return; // Ignore drags
+
+      const rect = renderer.domElement.getBoundingClientRect();
+      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
+      raycaster.setFromCamera(pointerNDC, camera);
+
+      // 1. Check 3D Back Wall Screen Yes/No buttons
+      const wallHits = raycaster.intersectObject(wallTitleMesh);
+      if (wallHits.length > 0 && !celebrating) {
+        const uv = wallHits[0].uv;
+        const cx = uv.x;
+        const cy = 1 - uv.y;
+        const hitBox = (b) => b && cx >= b.x && cx <= b.x + b.w && cy >= b.y && cy <= b.y + b.h;
+        if (hitBox(wallScreenHitboxes.yes)) {
+          handleYesClick();
+          return;
+        }
+        if (hitBox(wallScreenHitboxes.no)) {
+          handleNoClick();
+          return;
+        }
+      }
+
+      // 2. Check any of the 6 photo frames
+      const photoHits = raycaster.intersectObjects(photoMeshes);
+      if (photoHits.length > 0) {
+        const idx = photoMeshes.indexOf(photoHits[0].object);
+        if (idx !== -1) {
+          focusPhotoFrame(idx);
+          return;
+        }
+      }
+
+      // 3. Tap floor or carpet to glide to that spot
+      const floorHits = raycaster.intersectObjects([floor, carpet]);
+      if (floorHits.length > 0) {
+        const pt = floorHits[0].point;
+        const lookDir = new THREE.Vector3();
+        camera.getWorldDirection(lookDir);
+        lookDir.y = 0;
+        if (lookDir.lengthSq() < 0.001) lookDir.set(0, 0, -1);
+        lookDir.normalize();
+
+        const destX = THREE.MathUtils.clamp(pt.x, -4.1, 4.1);
+        const destZ = THREE.MathUtils.clamp(pt.z, -8.5, 9.5);
+        activeGlide = {
+          pos: new THREE.Vector3(destX, 1.9, destZ),
+          target: new THREE.Vector3(destX + lookDir.x * 3.2, 1.75, destZ + lookDir.z * 3.2),
+        };
+        document.getElementById('proposal-ui').classList.toggle('visible', destZ < -2.0 && !celebrating);
       }
     });
 
-    yesBtn.addEventListener('click', () => {
-      startCelebration();
-    });
+    // Keyboard WASD / Arrow movement for desktop
+    const keysDown = new Set();
+    window.addEventListener('keydown', (e) => keysDown.add(e.key.toLowerCase()));
+    window.addEventListener('keyup', (e) => keysDown.delete(e.key.toLowerCase()));
 
     // =========================================================
     // 10. SETTINGS MODAL (LIVE LOCAL UPLOADS)
@@ -1092,10 +1618,7 @@
     document.getElementById('open-settings').addEventListener('click', () => modal.classList.add('open'));
     document.getElementById('close-settings').addEventListener('click', () => modal.classList.remove('open'));
     document.getElementById('save-settings').addEventListener('click', () => {
-      const newTitle = document.getElementById('input-title').value.trim() || CONFIG.wallTitle;
       const newPlaque = document.getElementById('input-plaque').value.trim() || CONFIG.plaqueText;
-      wallTitleMat.map = createWallTitleTexture(newTitle, CONFIG.wallSubtitle);
-      wallTitleMat.needsUpdate = true;
       plaqueMat.map = createPlaqueTexture(newPlaque);
       plaqueMat.needsUpdate = true;
       modal.classList.remove('open');
@@ -1134,14 +1657,39 @@
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
+      // Keyboard free-walk inside museum
+      if (keysDown.size > 0) {
+        const fwd = new THREE.Vector3();
+        camera.getWorldDirection(fwd);
+        fwd.y = 0;
+        fwd.normalize();
+        const right = new THREE.Vector3().crossVectors(fwd, new THREE.Vector3(0, 1, 0)).normalize();
+        const step = 0.08;
+        const move = new THREE.Vector3();
+        if (keysDown.has('w') || keysDown.has('arrowup')) move.addScaledVector(fwd, step);
+        if (keysDown.has('s') || keysDown.has('arrowdown')) move.addScaledVector(fwd, -step);
+        if (keysDown.has('d') || keysDown.has('arrowright')) move.addScaledVector(right, step);
+        if (keysDown.has('a') || keysDown.has('arrowleft')) move.addScaledVector(right, -step);
+        if (move.lengthSq() > 0) {
+          activeGlide = null;
+          camera.position.add(move);
+          controls.target.add(move);
+        }
+      }
+
       // Smooth camera glide
       if (activeGlide) {
-        camera.position.lerp(activeGlide.pos, 0.055);
-        controls.target.lerp(activeGlide.target, 0.055);
+        camera.position.lerp(activeGlide.pos, 0.06);
+        controls.target.lerp(activeGlide.target, 0.06);
         if (camera.position.distanceTo(activeGlide.pos) < 0.04) {
           activeGlide = null;
         }
       }
+
+      // Keep camera inside museum walls
+      camera.position.x = THREE.MathUtils.clamp(camera.position.x, -4.4, 4.4);
+      camera.position.z = THREE.MathUtils.clamp(camera.position.z, -9.8, 10.0);
+      camera.position.y = THREE.MathUtils.clamp(camera.position.y, 0.8, 4.3);
 
       // Gentle celebration orbit around the couple
       if (celebrating && !activeGlide) {
