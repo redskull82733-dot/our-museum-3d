@@ -258,9 +258,60 @@
     // 3. Museum Architecture
     const roomW = 10.4, roomH = 5.0, roomL = 22.0;
 
+    // Procedural veined dark marble tile texture for museum floor
+    function createMarbleTileTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#241e23';
+      ctx.fillRect(0, 0, 512, 512);
+
+      // 2x2 subtle varied marble tiles
+      const shades = ['#2c252b', '#262026', '#292228', '#2f272d'];
+      for (let row = 0; row < 2; row++) {
+        for (let col = 0; col < 2; col++) {
+          const tx = col * 256, ty = row * 256;
+          ctx.fillStyle = shades[row * 2 + col];
+          ctx.fillRect(tx + 3, ty + 3, 250, 250);
+
+          // Delicate diagonal marble veins
+          ctx.strokeStyle = 'rgba(220, 200, 185, 0.07)';
+          ctx.lineWidth = 2;
+          for (let v = 0; v < 4; v++) {
+            ctx.beginPath();
+            const sx = tx + ((v * 67 + col * 40) % 240);
+            ctx.moveTo(sx, ty + 4);
+            ctx.bezierCurveTo(
+              tx + ((sx + 55) % 250), ty + 90,
+              tx + ((sx - 40 + 250) % 250), ty + 165,
+              tx + ((sx + 25) % 250), ty + 252
+            );
+            ctx.stroke();
+          }
+        }
+      }
+      // Subtle warm-dark grout lines
+      ctx.strokeStyle = 'rgba(12, 10, 14, 0.72)';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.moveTo(0, 0); ctx.lineTo(512, 0);
+      ctx.moveTo(0, 256); ctx.lineTo(512, 256);
+      ctx.moveTo(0, 0); ctx.lineTo(0, 512);
+      ctx.moveTo(256, 0); ctx.lineTo(256, 512);
+      ctx.stroke();
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+      tex.repeat.set(5, 10);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+      return tex;
+    }
+
+    const marbleTex = createMarbleTileTexture();
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(roomW, roomL),
-      new THREE.MeshStandardMaterial({ color: 0x2a2328, roughness: 0.28, metalness: 0.15 })
+      new THREE.MeshStandardMaterial({ map: marbleTex, roughness: 0.24, metalness: 0.18 })
     );
     floor.rotation.x = -Math.PI / 2;
     floor.receiveShadow = true;
@@ -273,6 +324,19 @@
     carpet.rotation.x = -Math.PI / 2;
     carpet.position.set(0, 0.008, 0.4);
     scene.add(carpet);
+
+    // Thin brushed-gold border trims along both edges of the red carpet
+    const carpetTrimMat = new THREE.MeshStandardMaterial({ color: 0xd9b056, metalness: 0.76, roughness: 0.28 });
+    [-1.28, 1.28].forEach((tx) => {
+      const strip = new THREE.Mesh(new THREE.PlaneGeometry(0.055, roomL - 4), carpetTrimMat);
+      strip.rotation.x = -Math.PI / 2;
+      strip.position.set(tx, 0.011, 0.4);
+      scene.add(strip);
+    });
+    // Brass threshold bar right at the entry gate doorway
+    const threshold = new THREE.Mesh(new THREE.BoxGeometry(3.96, 0.018, 0.14), carpetTrimMat);
+    threshold.position.set(0, 0.009, 9.4);
+    scene.add(threshold);
 
     const wallMat = new THREE.MeshStandardMaterial({ color: 0xebe3d7, roughness: 0.85 });
     const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomL, roomH), wallMat);
@@ -383,6 +447,12 @@
     outerCarpet.rotation.x = -Math.PI / 2;
     outerCarpet.position.set(0, 0.008, 11.5);
     scene.add(outerCarpet);
+    [-1.28, 1.28].forEach((tx) => {
+      const oStrip = new THREE.Mesh(new THREE.PlaneGeometry(0.055, 4.2), carpetTrimMat);
+      oStrip.rotation.x = -Math.PI / 2;
+      oStrip.position.set(tx, 0.011, 11.5);
+      scene.add(oStrip);
+    });
 
     // Wall Trim, Planter Flowers & Warm Sconces
     const railMat = new THREE.MeshStandardMaterial({ color: 0xd9b056, metalness: 0.65, roughness: 0.3 });
@@ -455,11 +525,256 @@
 
     const ceiling = new THREE.Mesh(
       new THREE.PlaneGeometry(roomW, roomL),
-      new THREE.MeshStandardMaterial({ color: 0x1b171f, roughness: 0.9 })
+      new THREE.MeshStandardMaterial({ color: 0x18141c, roughness: 0.92 })
     );
     ceiling.rotation.x = Math.PI / 2;
     ceiling.position.y = roomH;
     scene.add(ceiling);
+
+    // ---- PROFESSIONAL MUSEUM ARCHITECTURAL DETAILS ----
+    const trackBlackMat = new THREE.MeshStandardMaterial({ color: 0x111114, roughness: 0.42, metalness: 0.55 });
+    const ceilingBeamMat = new THREE.MeshStandardMaterial({ color: 0x141118, roughness: 0.6, metalness: 0.25 });
+    const spotLensMat = new THREE.MeshStandardMaterial({ color: 0xfff3d4, emissive: 0xffd78c, emissiveIntensity: 2.0 });
+    const pilasterMat = new THREE.MeshStandardMaterial({ color: 0xe3d8c9, roughness: 0.78 });
+    const velvetBurgundyMat = new THREE.MeshStandardMaterial({ color: 0x6b132b, roughness: 0.82 });
+
+    // Crown moulding along side walls & back feature wall
+    [-roomW / 2 + 0.05, roomW / 2 - 0.05].forEach((cx) => {
+      const crown = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.16, roomL), ceilingBeamMat);
+      crown.position.set(cx, roomH - 0.08, 0);
+      scene.add(crown);
+      const crownGold = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.04, roomL), railMat);
+      crownGold.position.set(cx < 0 ? cx + 0.07 : cx - 0.07, roomH - 0.16, 0);
+      scene.add(crownGold);
+    });
+    const backCrown = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.16, 0.14), ceilingBeamMat);
+    backCrown.position.set(0, roomH - 0.08, -roomL / 2 + 0.07);
+    scene.add(backCrown);
+
+    // Coffered ceiling crossbeams
+    [-8.5, -5.2, -1.75, 2.75, 7.3].forEach((bz) => {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(roomW, 0.16, 0.22), ceilingBeamMat);
+      beam.position.set(0, roomH - 0.08, bz);
+      scene.add(beam);
+    });
+
+    // Matte-black gallery track-light rails (left, right, and stage cross rail)
+    [-2.85, 2.85].forEach((rx) => {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.07, 17.5), trackBlackMat);
+      rail.position.set(rx, roomH - 0.24, 0.2);
+      scene.add(rail);
+      // Suspension rods to ceiling
+      [-7.0, -3.0, 1.0, 5.0, 8.2].forEach((rz) => {
+        const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 8), trackBlackMat);
+        rod.position.set(rx, roomH - 0.12, rz);
+        scene.add(rod);
+      });
+    });
+    const stageTrackRail = new THREE.Mesh(new THREE.BoxGeometry(5.8, 0.07, 0.08), trackBlackMat);
+    stageTrackRail.position.set(0, roomH - 0.24, -5.2);
+    scene.add(stageTrackRail);
+    [-2.4, 0, 2.4].forEach((rx) => {
+      const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.015, 0.015, 0.24, 8), trackBlackMat);
+      rod.position.set(rx, roomH - 0.12, -5.2);
+      scene.add(rod);
+    });
+
+    // Angled gallery track spotlight cans pointing at targets
+    function addTrackSpotlight(pos, targetPos) {
+      const fixture = new THREE.Group();
+      fixture.position.copy(pos);
+
+      const mount = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 10), trackBlackMat);
+      mount.position.y = 0.06;
+      fixture.add(mount);
+
+      const head = new THREE.Group();
+      head.position.set(0, -0.05, 0);
+
+      const can = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.09, 0.26, 16), trackBlackMat);
+      can.rotation.x = Math.PI / 2;
+      head.add(can);
+
+      const bezel = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.012, 8, 16), railMat);
+      bezel.position.z = 0.13;
+      head.add(bezel);
+
+      const lens = new THREE.Mesh(new THREE.CircleGeometry(0.072, 16), spotLensMat);
+      lens.position.z = 0.132;
+      head.add(lens);
+
+      fixture.add(head);
+      scene.add(fixture);
+      fixture.updateMatrixWorld(true);
+      head.lookAt(targetPos);
+    }
+
+    // 6 track spotlights aimed straight at the 6 wall photos + 2 accent aisle lights
+    [
+      [new THREE.Vector3(-2.85, roomH - 0.29, 5.0), new THREE.Vector3(-roomW / 2, 2.35, 5.0)],
+      [new THREE.Vector3(-2.85, roomH - 0.29, 0.5), new THREE.Vector3(-roomW / 2, 2.35, 0.5)],
+      [new THREE.Vector3(-2.85, roomH - 0.29, -4.0), new THREE.Vector3(-roomW / 2, 2.35, -4.0)],
+      [new THREE.Vector3(2.85, roomH - 0.29, 5.0), new THREE.Vector3(roomW / 2, 2.35, 5.0)],
+      [new THREE.Vector3(2.85, roomH - 0.29, 0.5), new THREE.Vector3(roomW / 2, 2.35, 0.5)],
+      [new THREE.Vector3(2.85, roomH - 0.29, -4.0), new THREE.Vector3(roomW / 2, 2.35, -4.0)],
+      [new THREE.Vector3(-1.8, roomH - 0.29, -5.2), new THREE.Vector3(-0.3, 1.5, -7.6)],
+      [new THREE.Vector3(1.8, roomH - 0.29, -5.2), new THREE.Vector3(0.3, 1.5, -7.6)],
+      [new THREE.Vector3(0, roomH - 0.29, -5.2), new THREE.Vector3(0, 3.25, -roomL / 2)],
+    ].forEach(([p, t]) => addTrackSpotlight(p, t));
+
+    // Classical wall pilasters between photo bays (framed with gold trim)
+    [-roomW / 2 + 0.03, roomW / 2 - 0.03].forEach((wx) => {
+      [8.6, 2.75, -1.75, -6.7].forEach((pz) => {
+        const pil = new THREE.Mesh(new THREE.BoxGeometry(0.06, roomH - 0.2, 0.34), pilasterMat);
+        pil.position.set(wx, roomH / 2, pz);
+        scene.add(pil);
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.12, 0.42), railMat);
+        cap.position.set(wx, roomH - 0.26, pz);
+        scene.add(cap);
+        const base = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.22, 0.42), archPillarMat);
+        base.position.set(wx, 0.11, pz);
+        scene.add(base);
+      });
+    });
+
+    // Dark-and-gold architectural columns framing the back stage and inside entry gate
+    [
+      [-4.92, -10.68], [4.92, -10.68],
+      [-4.92, 9.05], [4.92, 9.05],
+    ].forEach(([cx, cz]) => {
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.19, 0.22, roomH, 20), archPillarMat);
+      col.position.set(cx, roomH / 2, cz);
+      scene.add(col);
+      [0.2, roomH - 0.28].forEach((ry) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 10, 20), railMat);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(cx, ry, cz);
+        scene.add(ring);
+      });
+    });
+
+    // Subtle warm gallery ceiling strip fixtures down the center aisle
+    [-4.5, 0.5, 5.5].forEach((lz) => {
+      const ringFixture = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 0.08, 24), trackBlackMat);
+      ringFixture.position.set(0, roomH - 0.05, lz);
+      scene.add(ringFixture);
+      const glow = new THREE.Mesh(new THREE.CircleGeometry(0.17, 24), spotLensMat);
+      glow.rotation.x = Math.PI / 2;
+      glow.position.set(0, roomH - 0.095, lz);
+      scene.add(glow);
+    });
+
+    // Classic velvet-and-gold side benches (clear of red carpet & planters)
+    [-3.45, 3.45].forEach((bx) => {
+      const bench = new THREE.Group();
+      bench.position.set(bx, 0, 2.75);
+
+      const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.58, 0.14, 1.55), velvetBurgundyMat);
+      cushion.position.y = 0.44;
+      bench.add(cushion);
+
+      // Tufted top brass buttons
+      [-0.45, 0, 0.45].forEach((bz) => {
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.024, 8, 8), railMat);
+        tuft.position.set(0, 0.515, bz);
+        bench.add(tuft);
+      });
+
+      const apron = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.06, 1.5), railMat);
+      apron.position.y = 0.35;
+      bench.add(apron);
+
+      [[-0.22, -0.68], [0.22, -0.68], [-0.22, 0.68], [0.22, 0.68]].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.35, 10), archPillarMat);
+        leg.position.set(lx, 0.175, lz);
+        bench.add(leg);
+        const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.032, 0.04, 10), railMat);
+        foot.position.set(lx, 0.02, lz);
+        bench.add(foot);
+      });
+      scene.add(bench);
+    });
+
+    // Gold stanchion posts & velvet ropes flanking the proposal stage (front plaque stays 100% clear)
+    function addStanchionPair(p1, p2) {
+      [p1, p2].forEach(([sx, sz]) => {
+        const st = new THREE.Group();
+        st.position.set(sx, 0, sz);
+        const base = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.04, 18), railMat);
+        base.position.y = 0.02;
+        st.add(base);
+        const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.026, 0.028, 0.86, 12), railMat);
+        pole.position.y = 0.45;
+        st.add(pole);
+        const finial = new THREE.Mesh(new THREE.SphereGeometry(0.052, 14, 14), railMat);
+        finial.position.y = 0.9;
+        st.add(finial);
+        scene.add(st);
+      });
+      const curve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(p1[0], 0.8, p1[1]),
+        new THREE.Vector3((p1[0] + p2[0]) / 2, 0.56, (p1[1] + p2[1]) / 2),
+        new THREE.Vector3(p2[0], 0.8, p2[1]),
+      ]);
+      const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, 0.028, 10, false), velvetBurgundyMat);
+      scene.add(rope);
+    }
+    addStanchionPair([-3.35, -6.9], [-2.05, -7.25]);
+    addStanchionPair([2.05, -7.25], [3.35, -6.9]);
+
+    // Soft glowing warm dust motes drifting through the gallery spotlights
+    const moteCan = document.createElement('canvas');
+    moteCan.width = 64; moteCan.height = 64;
+    const mCtx = moteCan.getContext('2d');
+    const mGrad = mCtx.createRadialGradient(32, 32, 2, 32, 32, 30);
+    mGrad.addColorStop(0, 'rgba(255, 232, 180, 0.95)');
+    mGrad.addColorStop(0.4, 'rgba(255, 210, 140, 0.35)');
+    mGrad.addColorStop(1, 'rgba(255, 200, 120, 0)');
+    mCtx.fillStyle = mGrad;
+    mCtx.fillRect(0, 0, 64, 64);
+    const moteTex = new THREE.CanvasTexture(moteCan);
+
+    const moteCount = 140;
+    const motePositions = new Float32Array(moteCount * 3);
+    const motePhases = [];
+    for (let i = 0; i < moteCount; i++) {
+      motePositions[i * 3] = (Math.random() - 0.5) * 9.0;
+      motePositions[i * 3 + 1] = 0.8 + Math.random() * 3.8;
+      motePositions[i * 3 + 2] = -9.5 + Math.random() * 18.0;
+      motePhases.push(Math.random() * Math.PI * 2);
+    }
+    const moteGeo = new THREE.BufferGeometry();
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePositions, 3));
+    const dustMotes = new THREE.Points(
+      moteGeo,
+      new THREE.PointsMaterial({
+        map: moteTex, size: 0.08, transparent: true, opacity: 0.42,
+        depthWrite: false, blending: THREE.AdditiveBlending,
+      })
+    );
+    scene.add(dustMotes);
+
+    // Subtle soft spotlight wash decal behind each wall photo
+    function createWallWashTexture() {
+      const c = document.createElement('canvas');
+      c.width = 256; c.height = 384;
+      const ctx = c.getContext('2d');
+      const g = ctx.createRadialGradient(128, 70, 12, 128, 170, 195);
+      g.addColorStop(0, 'rgba(255, 232, 175, 0.38)');
+      g.addColorStop(0.45, 'rgba(255, 222, 155, 0.14)');
+      g.addColorStop(1, 'rgba(255, 220, 150, 0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, 256, 384);
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const wallWashMat = new THREE.MeshBasicMaterial({
+      map: createWallWashTexture(), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    });
+    const pictureLightGlowMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 1.8,
+    });
 
     // 4. Big "Will You Marry Me?" Screen on Back Black Wall (Like the Video)
     function createWallScreenTexture(celebrated = false) {
@@ -591,6 +906,34 @@
       );
       capMesh.position.set(0, -1.58, 0.03);
       group.add(capMesh);
+
+      // Warm spotlight wall-wash glow on the cream wall around the frame
+      const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.1), wallWashMat);
+      wash.position.set(0, 0.35, -0.052);
+      group.add(wash);
+
+      // Sleek brushed-gold gallery picture-light bar mounted flush into the wall
+      const pLightGroup = new THREE.Group();
+      pLightGroup.position.set(0, 1.62, 0);
+      const pBar = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 1.18, 12), railMat);
+      pBar.rotation.z = Math.PI / 2;
+      pBar.position.set(0, 0.03, 0.26);
+      pLightGroup.add(pBar);
+      const pStrip = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.035), pictureLightGlowMat);
+      pStrip.rotation.x = Math.PI / 2 + 0.35;
+      pStrip.position.set(0, 0.008, 0.26);
+      pLightGroup.add(pStrip);
+      [-0.36, 0.36].forEach((ax) => {
+        const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.014, 0.014, 0.32, 8), railMat);
+        arm.rotation.x = Math.PI / 2;
+        arm.position.set(ax, 0.03, 0.1);
+        pLightGroup.add(arm);
+        const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 0.02, 12), railMat);
+        plate.rotation.x = Math.PI / 2;
+        plate.position.set(ax, 0.03, -0.052);
+        pLightGroup.add(plate);
+      });
+      group.add(pLightGroup);
 
       // Small rose garland accent on top of each frame
       for (let f = -3; f <= 3; f++) {
@@ -904,6 +1247,13 @@
       const targetDoorAngle = gateOpened ? 1.75 : 0;
       leftDoorPivot.rotation.y += (targetDoorAngle - leftDoorPivot.rotation.y) * 0.085;
       rightDoorPivot.rotation.y += (-targetDoorAngle - rightDoorPivot.rotation.y) * 0.085;
+
+      // Subtle drifting warm dust motes
+      const mAttr = dustMotes.geometry.attributes.position;
+      for (let i = 0; i < moteCount; i++) {
+        mAttr.array[i * 3 + 1] += Math.sin(t * 0.45 + motePhases[i]) * 0.0009;
+      }
+      mAttr.needsUpdate = true;
 
       // Floating hearts
       floatingHearts.forEach((h) => {
