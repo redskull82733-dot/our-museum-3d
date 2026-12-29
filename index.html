@@ -94,7 +94,7 @@
 
     /* Proposal Card UI */
     #proposal-ui {
-      position: fixed; bottom: 72px; left: 50%;
+      position: fixed; bottom: 84px; left: 50%;
       transform: translateX(-50%) translateY(20px); z-index: 25;
       width: calc(100% - 28px); max-width: 400px;
       background: rgba(20, 14, 22, 0.88); backdrop-filter: blur(14px);
@@ -895,11 +895,11 @@
     }
 
     addMiniQuoteFrame(-roomW / 2 + 0.05, 2.25, 7.3, Math.PI / 2, 'First Glance', 'Woh pehli nazar...');
-    addMiniQuoteFrame(-roomW / 2 + 0.05, 1.82, 2.75, Math.PI / 2, 'First Laugh', 'Saath hasne ki aadat');
-    addMiniQuoteFrame(-roomW / 2 + 0.05, 1.82, -1.75, Math.PI / 2, 'Every Promise', 'Haath kabhi na chhodna');
+    addMiniQuoteFrame(-roomW / 2 + 0.11, 1.82, 2.75, Math.PI / 2, 'First Laugh', 'Saath hasne ki aadat');
+    addMiniQuoteFrame(-roomW / 2 + 0.11, 1.82, -1.75, Math.PI / 2, 'Every Promise', 'Haath kabhi na chhodna');
     addMiniQuoteFrame(roomW / 2 - 0.05, 2.25, 7.3, -Math.PI / 2, 'Best Decision', 'Tumhara saath chunna');
-    addMiniQuoteFrame(roomW / 2 - 0.05, 1.82, 2.75, -Math.PI / 2, 'Safe Place', 'Jahan sukoon milta hai');
-    addMiniQuoteFrame(roomW / 2 - 0.05, 1.82, -1.75, -Math.PI / 2, 'Forever Soon', 'Ek ghar, ek kahani');
+    addMiniQuoteFrame(roomW / 2 - 0.11, 1.82, 2.75, -Math.PI / 2, 'Safe Place', 'Jahan sukoon milta hai');
+    addMiniQuoteFrame(roomW / 2 - 0.11, 1.82, -1.75, -Math.PI / 2, 'Forever Soon', 'Ek ghar, ek kahani');
 
     // 2. Flickering Glass Pillar Candles along both edges of the Red Carpet + Scattered Rose Petals
     const glassMat = new THREE.MeshStandardMaterial({
@@ -1005,9 +1005,9 @@
 
     // Warm rose-gold vertical LED edge strips & delicate fairy curtain flanking the back black wall
     const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xffd7a8 });
-    [-5.04, 5.04].forEach((lx) => {
-      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.045, roomH - 0.35, 0.03), ledStripMat);
-      strip.position.set(lx, roomH / 2, -roomL / 2 + 0.04);
+    [-4.56, 4.56].forEach((lx) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.06, roomH - 0.35, 0.04), ledStripMat);
+      strip.position.set(lx, roomH / 2, -roomL / 2 + 0.08);
       scene.add(strip);
     });
     [-4.3, -3.85, -3.4, 3.4, 3.85, 4.3].forEach((fx, fi) => {
@@ -1028,12 +1028,7 @@
       g.addColorStop(0.55, '#13162d');
       g.addColorStop(1, '#261a2e');
       ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
-      for (let s = 0; s < 140; s++) {
-        const sx = Math.random() * 512, sy = Math.random() * 380;
-        const sr = Math.random() < 0.12 ? 2.2 : 1.0 + Math.random() * 0.9;
-        ctx.fillStyle = `rgba(255, 245, 220, ${0.45 + Math.random() * 0.55})`;
-        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
-      }
+      // Stars rendered as crisp pinpoint 3D Points below to avoid cylinder aspect stretching
       const tex = new THREE.CanvasTexture(c);
       tex.colorSpace = THREE.SRGBColorSpace;
       return tex;
@@ -1051,7 +1046,7 @@
     scene.add(outdoorFloorExt);
 
     // Outdoor sparkling stars
-    const starCount = 120;
+    const starCount = 240;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       starPos[i * 3] = (Math.random() - 0.5) * 14;
@@ -1077,9 +1072,34 @@
       });
     });
 
-    // Two tall ornate outdoor rose urn planters flanking the double gate
-    [-2.55, 2.55].forEach((px) => {
-      addFlowerPlanter(px, 10.15);
+    // Two tall ornate outdoor pedestal urn planters visible outside the open doors
+    [-2.45, 2.45].forEach((px) => {
+      const pedUrn = new THREE.Group();
+      pedUrn.position.set(px, 0, 12.6);
+      const col = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.72, 0.42), archPillarMat);
+      col.position.y = 0.36; pedUrn.add(col);
+      const colCap = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.48), railMat);
+      colCap.position.y = 0.73; pedUrn.add(colCap);
+      const colBase = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.06, 0.48), railMat);
+      colBase.position.y = 0.03; pedUrn.add(colBase);
+      const bowl = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.32, 16), potMat);
+      bowl.position.y = 0.92; pedUrn.add(bowl);
+      const bowlRim = new THREE.Mesh(new THREE.TorusGeometry(0.28, 0.025, 8, 20), railMat);
+      bowlRim.rotation.x = Math.PI / 2; bowlRim.position.y = 1.08; pedUrn.add(bowlRim);
+      for (let i = 0; i < 8; i++) {
+        const ang = (i / 8) * Math.PI * 2;
+        const lf = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), leafMat);
+        lf.scale.set(1.2, 0.55, 0.85);
+        lf.position.set(Math.cos(ang) * 0.17, 1.14, Math.sin(ang) * 0.17);
+        pedUrn.add(lf);
+        const rs = new THREE.Mesh(
+          new THREE.DodecahedronGeometry(0.08, 0),
+          new THREE.MeshStandardMaterial({ color: roseColors[i % roseColors.length], roughness: 0.4 })
+        );
+        rs.position.set(Math.cos(ang + 0.3) * 0.15, 1.26 + (i % 2) * 0.06, Math.sin(ang + 0.3) * 0.15);
+        pedUrn.add(rs);
+      }
+      scene.add(pedUrn);
     });
 
     // Outdoor golden welcome arch framing the outer red carpet approach
@@ -1284,8 +1304,8 @@
       emissiveIntensity: 0.25,
       roughness: 0.35,
     });
-    const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.05), screenMat);
-    wallScreen.position.set(0, 3.35, -roomL / 2 + 0.06);
+    const wallScreen = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 2.7), screenMat);
+    wallScreen.position.set(0, 3.55, -roomL / 2 + 0.06);
     scene.add(wallScreen);
 
     // 5. 6 Clickable Gold-Framed Photos
@@ -1489,9 +1509,9 @@
 
     const floatingHearts = [];
     [
-      { x: -0.05, y: 1.95, z: 0.22, s: 0.62, speed: 1.6, phase: 0 },
-      { x: 0.18, y: 2.22, z: 0.25, s: 0.82, speed: 1.35, phase: 1.8 },
-      { x: -0.22, y: 2.45, z: 0.20, s: 0.55, speed: 1.8, phase: 3.1 },
+      { x: 0.02, y: 1.86, z: 0.26, s: 0.58, speed: 1.6, phase: 0 },
+      { x: 0.18, y: 2.16, z: 0.25, s: 0.72, speed: 1.35, phase: 1.8 },
+      { x: -0.02, y: 2.48, z: 0.22, s: 0.52, speed: 1.8, phase: 3.1 },
     ].forEach((cfg) => {
       const h = new THREE.Mesh(heartGeo, heartMat);
       h.position.set(cfg.x, cfg.y, cfg.z);
@@ -1626,7 +1646,7 @@
     function openGateAndEnter() {
       gateOpened = true;
       setTimeout(() => {
-        activeGlide = { pos: new THREE.Vector3(0, 1.85, 7.6), yaw: 0, pitch: -0.02 };
+        activeGlide = { pos: new THREE.Vector3(0, 1.85, 6.8), yaw: 0, pitch: -0.02 };
       }, 380);
     }
 
