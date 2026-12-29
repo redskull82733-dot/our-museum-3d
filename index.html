@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Our Museum — Forever Starts Now</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%2318111a'/%3E%3Ctext x='50%25' y='56%25' font-size='38' text-anchor='middle' dominant-baseline='middle'%3E%E2%99%A5%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
     html, body {
@@ -152,6 +153,41 @@
       background: rgba(255,255,255,0.14); color: #fff; border: 1px solid rgba(255,255,255,0.28);
       padding: 10px 26px; border-radius: 999px; font-size: 14px; font-weight: 600; cursor: pointer;
     }
+    /* Interactive Love Letter Modal */
+    #letter-modal {
+      position: fixed; inset: 0; z-index: 55;
+      background: rgba(8, 5, 10, 0.88); backdrop-filter: blur(12px);
+      display: none; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    #letter-modal.open { display: flex; }
+    .letter-card {
+      width: 100%; max-width: 440px;
+      background: linear-gradient(180deg, #fffaf2 0%, #f7ecdc 100%);
+      color: #2f1f1d;
+      border: 2px solid #d4a84c;
+      border-radius: 18px;
+      padding: 28px 24px;
+      text-align: center;
+      box-shadow: 0 22px 60px rgba(0, 0, 0, 0.65);
+    }
+    .letter-seal {
+      width: 48px; height: 48px; margin: 0 auto 12px;
+      border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #d6426b, #8f1434);
+      color: #fff4df; font-size: 22px; line-height: 48px;
+      box-shadow: 0 6px 18px rgba(143, 20, 52, 0.4);
+    }
+    .letter-card h3 {
+      font-family: Georgia, serif; font-size: 22px; color: #5c192b; margin-bottom: 12px;
+    }
+    .letter-card p {
+      font-family: Georgia, serif; font-style: italic; font-size: 14.5px;
+      line-height: 1.75; color: #3f2b29; margin-bottom: 14px;
+    }
+    .letter-sign {
+      font-family: Georgia, serif; font-weight: 700; color: #8f1434; margin-bottom: 18px; font-size: 15px;
+    }
   </style>
 
   <script type="importmap">
@@ -214,6 +250,24 @@
     <button id="close-photo">Close</button>
   </div>
 
+  <!-- Interactive Love Letter Modal -->
+  <div id="letter-modal">
+    <div class="letter-card">
+      <div class="letter-seal">♥</div>
+      <h3>Meri Jaan, Ek Chhota Sa Khat</h3>
+      <p>
+        Har chhoti si mulaqat, har hasi, aur har saath guzara pal mere liye duniya ki sabse khoobsurat kala hai.
+        Is museum mein sirf tasveerein nahi — hamari poori kahani qaid hai, jo pehli nazar se shuru hokar ab
+        hamesha ke saath tak pahunch chuki hai.
+      </p>
+      <p>
+        Ab har subah, har tyohaar, aur har sapna tumhare saath jeena chahta hoon — shaadi ke mandap se zindagi bhar.
+      </p>
+      <div class="letter-sign">— Hamesha Tumhara ♥</div>
+      <button class="gold-btn" id="close-letter" style="padding:10px 28px; font-size:14px;">Close Letter</button>
+    </div>
+  </div>
+
   <script type="module">
     import * as THREE from 'three';
 
@@ -247,12 +301,18 @@
     container.appendChild(renderer.domElement);
 
     // 2. Lighting
-    scene.add(new THREE.AmbientLight(0xfff4e6, 0.78));
-    scene.add(new THREE.HemisphereLight(0xffe9d2, 0x261d29, 0.55));
+    scene.add(new THREE.AmbientLight(0xfff4e6, 0.86));
+    scene.add(new THREE.HemisphereLight(0xffe9d2, 0x3b2c35, 0.62));
     [-5.5, 0, 5.5].forEach((zPos) => {
       const pLight = new THREE.PointLight(0xffdfb8, 14, 16, 1.6);
       pLight.position.set(0, 4.4, zPos);
       scene.add(pLight);
+    });
+    // Gentle warm floor-level bounce so veined marble & gold trims glow softly
+    [-4.5, 2.0].forEach((zPos) => {
+      const bounce = new THREE.PointLight(0xffdfb8, 4.2, 14, 1.5);
+      bounce.position.set(0, 1.35, zPos);
+      scene.add(bounce);
     });
 
     // 3. Museum Architecture
@@ -776,6 +836,396 @@
       color: 0xfff0c8, emissive: 0xffd27a, emissiveIntensity: 1.8,
     });
 
+    // =========================================================================
+    // RICH MUSEUM UPGRADES (Wainscoting, Quote Frames, Candles, Petals,
+    // Chandeliers, Fairy Lights, Back Wall LEDs, Starry Courtyard,
+    // Glass Vitrine Showcases & Interactive Love Letter Lectern — NO music)
+    // =========================================================================
+    const clickableLetter = [];
+    const candleFlames = [];
+    let rotatingHeartMesh = null;
+    let floatingEnvelope = null;
+
+    // 1. Cream Wall Wainscoting Paneling & Small Golden Quote Frames
+    const mouldingMat = new THREE.MeshStandardMaterial({ color: 0xd9cdbc, roughness: 0.78 });
+    function addWallMouldingRect(wallX, sideSign, zCenter, yCenter, w, h) {
+      const x = wallX + sideSign * 0.025;
+      const t = 0.045, d = 0.028;
+      const top = new THREE.Mesh(new THREE.BoxGeometry(d, t, w), mouldingMat);
+      top.position.set(x, yCenter + h / 2, zCenter); scene.add(top);
+      const bot = new THREE.Mesh(new THREE.BoxGeometry(d, t, w), mouldingMat);
+      bot.position.set(x, yCenter - h / 2, zCenter); scene.add(bot);
+      const left = new THREE.Mesh(new THREE.BoxGeometry(d, h + t, t), mouldingMat);
+      left.position.set(x, yCenter, zCenter - w / 2); scene.add(left);
+      const right = new THREE.Mesh(new THREE.BoxGeometry(d, h + t, t), mouldingMat);
+      right.position.set(x, yCenter, zCenter + w / 2); scene.add(right);
+    }
+
+    [-1, 1].forEach((s) => {
+      const wx = s * (roomW / 2);
+      const inward = -s;
+      // Lower dado wainscoting panels
+      [7.3, 5.0, 2.75, 0.5, -1.75, -4.0, -6.2, -8.5].forEach((pz) => {
+        addWallMouldingRect(wx, inward, pz, 0.56, 1.55, 0.54);
+      });
+      // Upper bay moulding framing the empty gate-side & between-photo bays
+      [7.3, 2.75, -1.75, -8.3].forEach((pz) => {
+        addWallMouldingRect(wx, inward, pz, 2.85, 1.35, 2.35);
+      });
+    });
+
+    function addMiniQuoteFrame(x, y, z, ry, heading, line) {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 384;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#faf4ea'; ctx.fillRect(0, 0, 512, 384);
+      ctx.strokeStyle = '#c89b3f'; ctx.lineWidth = 10; ctx.strokeRect(22, 22, 468, 340);
+      ctx.strokeStyle = 'rgba(200,155,63,0.35)'; ctx.lineWidth = 3; ctx.strokeRect(36, 36, 440, 312);
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillStyle = '#c93b63'; ctx.font = '38px Georgia, serif'; ctx.fillText('♥', 256, 98);
+      ctx.fillStyle = '#33201b'; ctx.font = '600 40px Georgia, serif'; ctx.fillText(heading, 256, 185);
+      ctx.fillStyle = '#6b4d45'; ctx.font = 'italic 28px Georgia, serif'; ctx.fillText(line, 256, 258);
+      const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+      const fg = new THREE.Group();
+      fg.position.set(x, y, z); fg.rotation.y = ry;
+      fg.add(new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.72, 0.05), railMat));
+      const p = new THREE.Mesh(new THREE.PlaneGeometry(0.82, 0.62), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.45 }));
+      p.position.z = 0.028; fg.add(p);
+      scene.add(fg);
+    }
+
+    addMiniQuoteFrame(-roomW / 2 + 0.05, 2.25, 7.3, Math.PI / 2, 'First Glance', 'Woh pehli nazar...');
+    addMiniQuoteFrame(-roomW / 2 + 0.05, 1.82, 2.75, Math.PI / 2, 'First Laugh', 'Saath hasne ki aadat');
+    addMiniQuoteFrame(-roomW / 2 + 0.05, 1.82, -1.75, Math.PI / 2, 'Every Promise', 'Haath kabhi na chhodna');
+    addMiniQuoteFrame(roomW / 2 - 0.05, 2.25, 7.3, -Math.PI / 2, 'Best Decision', 'Tumhara saath chunna');
+    addMiniQuoteFrame(roomW / 2 - 0.05, 1.82, 2.75, -Math.PI / 2, 'Safe Place', 'Jahan sukoon milta hai');
+    addMiniQuoteFrame(roomW / 2 - 0.05, 1.82, -1.75, -Math.PI / 2, 'Forever Soon', 'Ek ghar, ek kahani');
+
+    // 2. Flickering Glass Pillar Candles along both edges of the Red Carpet + Scattered Rose Petals
+    const glassMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8eb, transparent: true, opacity: 0.24, roughness: 0.1, metalness: 0.1, depthWrite: false
+    });
+    const waxMat = new THREE.MeshStandardMaterial({ color: 0xfff1dc, roughness: 0.7 });
+    const flameMat = new THREE.MeshStandardMaterial({
+      color: 0xfff0b3, emissive: 0xffa83b, emissiveIntensity: 2.2
+    });
+    function addCarpetCandle(x, z, hScale = 1) {
+      const g = new THREE.Group();
+      g.position.set(x, 0, z);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 16), railMat);
+      base.position.y = 0.02; g.add(base);
+      const glassH = 0.36 * hScale;
+      const jar = new THREE.Mesh(new THREE.CylinderGeometry(0.088, 0.088, glassH, 14, 1, true), glassMat);
+      jar.position.y = 0.04 + glassH / 2; g.add(jar);
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.088, 0.008, 6, 16), railMat);
+      rim.rotation.x = Math.PI / 2; rim.position.y = 0.04 + glassH; g.add(rim);
+      const waxH = glassH * 0.62;
+      const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.068, 0.07, waxH, 12), waxMat);
+      wax.position.y = 0.04 + waxH / 2; g.add(wax);
+      const flame = new THREE.Mesh(new THREE.ConeGeometry(0.024, 0.075, 8), flameMat);
+      flame.position.y = 0.04 + waxH + 0.04; g.add(flame);
+      candleFlames.push({ mesh: flame, baseY: flame.position.y, phase: Math.random() * Math.PI * 2 });
+      scene.add(g);
+    }
+    [-1.56, 1.56].forEach((cx, si) => {
+      [7.6, 5.0, 2.4, -0.2, -2.8, -5.2].forEach((cz, zi) => {
+        addCarpetCandle(cx, cz, zi % 2 === si ? 1.08 : 0.85);
+      });
+    });
+
+    // Soft rose petals scattered along the red carpet aisle
+    const carpetPetalColors = [0xd6244f, 0xff5480, 0xffe0e8, 0xa81234];
+    const carpetPetalGeo = new THREE.CircleGeometry(0.058, 6);
+    for (let i = 0; i < 68; i++) {
+      const mat = new THREE.MeshStandardMaterial({
+        color: carpetPetalColors[i % carpetPetalColors.length], roughness: 0.6, side: THREE.DoubleSide
+      });
+      const pm = new THREE.Mesh(carpetPetalGeo, mat);
+      const spreadX = (Math.random() - 0.5) * 2.18;
+      const zPos = -5.9 + Math.random() * 18.2;
+      pm.position.set(spreadX, 0.015 + (i % 3) * 0.001, zPos);
+      pm.rotation.x = -Math.PI / 2 + (Math.random() - 0.5) * 0.14;
+      pm.rotation.z = Math.random() * Math.PI * 2;
+      pm.scale.set(0.75 + Math.random() * 0.7, 0.55 + Math.random() * 0.45, 1);
+      scene.add(pm);
+    }
+
+    // 3. Two Modern Gold & Crystal Chandeliers + Drooping Fairy String Lights + Back Wall LED Strips
+    const crystalMat = new THREE.MeshStandardMaterial({
+      color: 0xfff8eb, emissive: 0xffd996, emissiveIntensity: 0.9, roughness: 0.1, metalness: 0.35
+    });
+    function addChandelier(zPos) {
+      const ch = new THREE.Group();
+      ch.position.set(0, roomH - 0.06, zPos);
+      const canopy = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.16, 0.08, 18), railMat);
+      ch.add(canopy);
+      const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.68, 10), railMat);
+      stem.position.y = -0.34; ch.add(stem);
+      [
+        { r: 0.72, y: -0.64, drops: 12 },
+        { r: 0.44, y: -0.82, drops: 8 },
+      ].forEach(({ r, y, drops }) => {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.024, 10, 32), railMat);
+        ring.rotation.x = Math.PI / 2; ring.position.y = y; ch.add(ring);
+        for (let i = 0; i < drops; i++) {
+          const a = (i / drops) * Math.PI * 2;
+          const drop = new THREE.Mesh(new THREE.OctahedronGeometry(0.055, 0), crystalMat);
+          drop.scale.set(0.65, 1.45, 0.65);
+          drop.position.set(Math.cos(a) * r, y - 0.12, Math.sin(a) * r);
+          ch.add(drop);
+        }
+      });
+      const coreGlow = new THREE.PointLight(0xffdfb8, 6.5, 10, 1.6);
+      coreGlow.position.y = -0.78; ch.add(coreGlow);
+      scene.add(ch);
+    }
+    addChandelier(2.75);
+    addChandelier(-1.75);
+
+    // Drooping warm fairy string lights spanning between the side track rails
+    const fairyBulbGeo = new THREE.SphereGeometry(0.028, 6, 6);
+    const fairyBulbMat = new THREE.MeshBasicMaterial({ color: 0xffe9b5 });
+    const fairyWireMat = new THREE.MeshBasicMaterial({ color: 0x3b2f24 });
+    [5.0, 0.5, -4.0].forEach((fz) => {
+      const fCurve = new THREE.CatmullRomCurve3([
+        new THREE.Vector3(-2.85, roomH - 0.28, fz),
+        new THREE.Vector3(-1.4, roomH - 0.64, fz),
+        new THREE.Vector3(0, roomH - 0.74, fz),
+        new THREE.Vector3(1.4, roomH - 0.64, fz),
+        new THREE.Vector3(2.85, roomH - 0.28, fz),
+      ]);
+      scene.add(new THREE.Mesh(new THREE.TubeGeometry(fCurve, 24, 0.006, 4, false), fairyWireMat));
+      for (let b = 1; b < 13; b++) {
+        const pt = fCurve.getPoint(b / 13);
+        const bulb = new THREE.Mesh(fairyBulbGeo, fairyBulbMat);
+        bulb.position.copy(pt);
+        scene.add(bulb);
+      }
+    });
+
+    // Warm rose-gold vertical LED edge strips & delicate fairy curtain flanking the back black wall
+    const ledStripMat = new THREE.MeshBasicMaterial({ color: 0xffd7a8 });
+    [-5.04, 5.04].forEach((lx) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.045, roomH - 0.35, 0.03), ledStripMat);
+      strip.position.set(lx, roomH / 2, -roomL / 2 + 0.04);
+      scene.add(strip);
+    });
+    [-4.3, -3.85, -3.4, 3.4, 3.85, 4.3].forEach((fx, fi) => {
+      for (let row = 0; row < 8; row++) {
+        const bulb = new THREE.Mesh(fairyBulbGeo, fairyBulbMat);
+        bulb.position.set(fx, 1.35 + row * 0.42 + (fi % 2) * 0.08, -roomL / 2 + 0.14);
+        scene.add(bulb);
+      }
+    });
+
+    // 4. Outdoor Courtyard behind Entry Gate (Starry Sky, Bollards, Tall Planters & Welcome Arch)
+    function createStarrySkyTexture() {
+      const c = document.createElement('canvas');
+      c.width = 512; c.height = 512;
+      const ctx = c.getContext('2d');
+      const g = ctx.createLinearGradient(0, 0, 0, 512);
+      g.addColorStop(0, '#070914');
+      g.addColorStop(0.55, '#13162d');
+      g.addColorStop(1, '#261a2e');
+      ctx.fillStyle = g; ctx.fillRect(0, 0, 512, 512);
+      for (let s = 0; s < 140; s++) {
+        const sx = Math.random() * 512, sy = Math.random() * 380;
+        const sr = Math.random() < 0.12 ? 2.2 : 1.0 + Math.random() * 0.9;
+        ctx.fillStyle = `rgba(255, 245, 220, ${0.45 + Math.random() * 0.55})`;
+        ctx.beginPath(); ctx.arc(sx, sy, sr, 0, Math.PI * 2); ctx.fill();
+      }
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+    const skyMat = new THREE.MeshBasicMaterial({ map: createStarrySkyTexture(), side: THREE.BackSide });
+    const outdoorDome = new THREE.Mesh(new THREE.CylinderGeometry(8.2, 8.2, 9.5, 28, 1, true, -Math.PI * 0.55, Math.PI * 1.1), skyMat);
+    outdoorDome.position.set(0, 4.5, 11.4);
+    scene.add(outdoorDome);
+    const outdoorFloorExt = new THREE.Mesh(
+      new THREE.PlaneGeometry(16.5, 8.5),
+      new THREE.MeshStandardMaterial({ color: 0x1a1620, roughness: 0.45 })
+    );
+    outdoorFloorExt.rotation.x = -Math.PI / 2;
+    outdoorFloorExt.position.set(0, -0.005, 15.6);
+    scene.add(outdoorFloorExt);
+
+    // Outdoor sparkling stars
+    const starCount = 120;
+    const starPos = new Float32Array(starCount * 3);
+    for (let i = 0; i < starCount; i++) {
+      starPos[i * 3] = (Math.random() - 0.5) * 14;
+      starPos[i * 3 + 1] = 2.6 + Math.random() * 5.2;
+      starPos[i * 3 + 2] = 12.2 + Math.random() * 6.5;
+    }
+    const starGeo = new THREE.BufferGeometry();
+    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+    scene.add(new THREE.Points(starGeo, new THREE.PointsMaterial({ color: 0xfff5d6, size: 0.08, transparent: true, opacity: 0.85 })));
+
+    // Outdoor bollard path lamps
+    [-1.72, 1.72].forEach((bx) => {
+      [10.8, 12.8].forEach((bz) => {
+        const bl = new THREE.Group();
+        bl.position.set(bx, 0, bz);
+        const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.075, 0.72, 12), archPillarMat);
+        post.position.y = 0.36; bl.add(post);
+        const glowHead = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.062, 0.16, 12), flameMat);
+        glowHead.position.y = 0.78; bl.add(glowHead);
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.075, 0.04, 12), railMat);
+        cap.position.y = 0.88; bl.add(cap);
+        scene.add(bl);
+      });
+    });
+
+    // Two tall ornate outdoor rose urn planters flanking the double gate
+    [-2.55, 2.55].forEach((px) => {
+      addFlowerPlanter(px, 10.15);
+    });
+
+    // Outdoor golden welcome arch framing the outer red carpet approach
+    const archCurve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(-1.95, 0, 12.85),
+      new THREE.Vector3(-1.95, 2.95, 12.85),
+      new THREE.Vector3(-1.1, 3.72, 12.85),
+      new THREE.Vector3(0, 3.92, 12.85),
+      new THREE.Vector3(1.1, 3.72, 12.85),
+      new THREE.Vector3(1.95, 2.95, 12.85),
+      new THREE.Vector3(1.95, 0, 12.85),
+    ]);
+    scene.add(new THREE.Mesh(new THREE.TubeGeometry(archCurve, 32, 0.055, 10, false), railMat));
+    for (let i = 1; i < 19; i++) {
+      const b = new THREE.Mesh(fairyBulbGeo, fairyBulbMat);
+      b.position.copy(archCurve.getPoint(i / 19));
+      b.position.z -= 0.06;
+      scene.add(b);
+    }
+
+    // 5. Two Side Glass Display Vitrine Cases + Interactive Love Letter Lectern
+    function addVitrinePlinth(x, z, labelText) {
+      const vg = new THREE.Group();
+      vg.position.set(x, 0, z);
+      const ped = new THREE.Mesh(new THREE.BoxGeometry(0.68, 1.02, 0.68), archPillarMat);
+      ped.position.y = 0.51; vg.add(ped);
+      const botTrim = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.05, 0.74), railMat);
+      botTrim.position.y = 0.025; vg.add(botTrim);
+      const topTrim = new THREE.Mesh(new THREE.BoxGeometry(0.74, 0.05, 0.74), railMat);
+      topTrim.position.y = 1.02; vg.add(topTrim);
+      const caseGlass = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.66, 0.62), glassMat);
+      caseGlass.position.y = 1.38; vg.add(caseGlass);
+      const glassCap = new THREE.Mesh(new THREE.BoxGeometry(0.64, 0.025, 0.64), railMat);
+      glassCap.position.y = 1.71; vg.add(glassCap);
+      [[-0.31, -0.31], [0.31, -0.31], [-0.31, 0.31], [0.31, 0.31]].forEach(([ex, ez]) => {
+        const edge = new THREE.Mesh(new THREE.BoxGeometry(0.018, 0.66, 0.018), railMat);
+        edge.position.set(ex, 1.38, ez); vg.add(edge);
+      });
+      // Tiny brass front plaque facing aisle
+      const pc = document.createElement('canvas');
+      pc.width = 512; pc.height = 128;
+      const pctx = pc.getContext('2d');
+      pctx.fillStyle = '#c89b3f'; pctx.fillRect(0, 0, 512, 128);
+      pctx.strokeStyle = '#684412'; pctx.lineWidth = 8; pctx.strokeRect(6, 6, 500, 116);
+      pctx.fillStyle = '#24140a'; pctx.font = 'italic 600 34px Georgia, serif';
+      pctx.textAlign = 'center'; pctx.textBaseline = 'middle';
+      pctx.fillText(labelText, 256, 66);
+      const ptex = new THREE.CanvasTexture(pc); ptex.colorSpace = THREE.SRGBColorSpace;
+      const pl = new THREE.Mesh(new THREE.PlaneGeometry(0.54, 0.14), new THREE.MeshStandardMaterial({ map: ptex, metalness: 0.6, roughness: 0.3 }));
+      pl.position.set(x < 0 ? 0.345 : -0.345, 0.84, 0);
+      pl.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+      vg.add(pl);
+      scene.add(vg);
+      return vg;
+    }
+
+    // Left glass display case: Spinning Golden Heart Sculpture
+    const leftCase = addVitrinePlinth(-3.45, -1.75, 'Two Hearts, One Story');
+    const goldHeartShape = new THREE.Shape();
+    goldHeartShape.moveTo(0, 0);
+    goldHeartShape.bezierCurveTo(0, 0.05, -0.08, 0.12, -0.14, 0.06);
+    goldHeartShape.bezierCurveTo(-0.2, 0, -0.12, -0.1, 0, -0.18);
+    goldHeartShape.bezierCurveTo(0.12, -0.1, 0.2, 0, 0.14, 0.06);
+    goldHeartShape.bezierCurveTo(0.08, 0.12, 0, 0.05, 0, 0);
+    rotatingHeartMesh = new THREE.Mesh(
+      new THREE.ExtrudeGeometry(goldHeartShape, { depth: 0.045, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 3 }),
+      new THREE.MeshStandardMaterial({ color: 0xf4cf72, emissive: 0x6b470c, metalness: 0.88, roughness: 0.18 })
+    );
+    rotatingHeartMesh.position.set(0, 1.38, -0.02);
+    rotatingHeartMesh.scale.setScalar(1.05);
+    leftCase.add(rotatingHeartMesh);
+
+    // Right glass display case: Velvet Cushion with Two Gleaming Wedding Rings
+    const rightCase = addVitrinePlinth(3.45, -1.75, 'Next Chapter: Forever');
+    const cushion = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.09, 0.28), velvetBurgundyMat);
+    cushion.position.set(0, 1.1, 0); rightCase.add(cushion);
+    const ring1 = new THREE.Mesh(
+      new THREE.TorusGeometry(0.068, 0.014, 12, 28),
+      new THREE.MeshStandardMaterial({ color: 0xf6d57a, metalness: 0.94, roughness: 0.12 })
+    );
+    ring1.position.set(-0.045, 1.19, 0); ring1.rotation.set(0.35, 0.2, 0.25); rightCase.add(ring1);
+    const ring2 = new THREE.Mesh(
+      new THREE.TorusGeometry(0.062, 0.013, 12, 28),
+      new THREE.MeshStandardMaterial({ color: 0xe69898, metalness: 0.94, roughness: 0.12 })
+    );
+    ring2.position.set(0.045, 1.185, 0.015); ring2.rotation.set(-0.35, -0.25, -0.2); rightCase.add(ring2);
+    const ringGem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.028, 0),
+      new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xdcf7ff, emissiveIntensity: 1.0, roughness: 0.05 })
+    );
+    ringGem.position.set(0.045, 1.255, 0.025); rightCase.add(ringGem);
+
+    // Interactive "Love Letter" Lectern Pedestal (tappable!)
+    const lectern = new THREE.Group();
+    lectern.position.set(2.15, 0, -4.15);
+    lectern.rotation.y = -0.35;
+    const lecBase = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.28, 0.05, 20), railMat);
+    lecBase.position.y = 0.025; lectern.add(lecBase);
+    const lecPost = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.98, 14), archPillarMat);
+    lecPost.position.y = 0.52; lectern.add(lecPost);
+    const lecTray = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.04, 0.34), archPillarMat);
+    lecTray.position.set(0, 1.03, 0); lecTray.rotation.x = 0.42; lectern.add(lecTray);
+    const lecTrim = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.02, 0.36), railMat);
+    lecTrim.position.set(0, 1.015, 0); lecTrim.rotation.x = 0.42; lectern.add(lecTrim);
+
+    // Cream Envelope with Wax Seal
+    const envCan = document.createElement('canvas');
+    envCan.width = 512; envCan.height = 320;
+    const eCtx = envCan.getContext('2d');
+    eCtx.fillStyle = '#fbf3e4'; eCtx.fillRect(0, 0, 512, 320);
+    eCtx.strokeStyle = '#d8b058'; eCtx.lineWidth = 10; eCtx.strokeRect(8, 8, 496, 304);
+    eCtx.strokeStyle = '#c8b298'; eCtx.lineWidth = 4;
+    eCtx.beginPath(); eCtx.moveTo(8, 8); eCtx.lineTo(256, 175); eCtx.lineTo(504, 8); eCtx.stroke();
+    eCtx.fillStyle = '#a3183b'; eCtx.beginPath(); eCtx.arc(256, 168, 36, 0, Math.PI * 2); eCtx.fill();
+    eCtx.fillStyle = '#fff5e6'; eCtx.font = 'bold 34px Georgia, serif';
+    eCtx.textAlign = 'center'; eCtx.textBaseline = 'middle'; eCtx.fillText('♥', 256, 170);
+    const envTex = new THREE.CanvasTexture(envCan); envTex.colorSpace = THREE.SRGBColorSpace;
+    floatingEnvelope = new THREE.Mesh(
+      new THREE.BoxGeometry(0.38, 0.024, 0.25),
+      new THREE.MeshStandardMaterial({ map: envTex, roughness: 0.45 })
+    );
+    floatingEnvelope.position.set(0, 1.13, 0.02);
+    floatingEnvelope.rotation.x = 0.42;
+    lectern.add(floatingEnvelope);
+    clickableLetter.push(floatingEnvelope, lecTray, lecPost);
+
+    // Tiny glowing brass label "Tap to Read Letter"
+    const lTagCan = document.createElement('canvas');
+    lTagCan.width = 512; lTagCan.height = 112;
+    const ltCtx = lTagCan.getContext('2d');
+    ltCtx.fillStyle = '#1b141c'; ltCtx.fillRect(0, 0, 512, 112);
+    ltCtx.strokeStyle = '#e4c170'; ltCtx.lineWidth = 8; ltCtx.strokeRect(6, 6, 500, 100);
+    ltCtx.fillStyle = '#f6db88'; ltCtx.font = '600 32px Georgia, serif';
+    ltCtx.textAlign = 'center'; ltCtx.textBaseline = 'middle';
+    ltCtx.fillText('💌 Tap to Read Letter', 256, 58);
+    const ltTex = new THREE.CanvasTexture(lTagCan); ltTex.colorSpace = THREE.SRGBColorSpace;
+    const lecSign = new THREE.Mesh(
+      new THREE.PlaneGeometry(0.46, 0.1),
+      new THREE.MeshStandardMaterial({ map: ltTex, roughness: 0.35 })
+    );
+    lecSign.position.set(0, 0.86, 0.14);
+    lecSign.rotation.x = -0.25;
+    lectern.add(lecSign);
+    clickableLetter.push(lecSign);
+    scene.add(lectern);
+
     // 4. Big "Will You Marry Me?" Screen on Back Black Wall (Like the Video)
     function createWallScreenTexture(celebrated = false) {
       const c = document.createElement('canvas');
@@ -862,7 +1312,7 @@
 
       const matBack = new THREE.Mesh(
         new THREE.PlaneGeometry(1.86, 2.46),
-        new THREE.MeshStandardMaterial({ color: 0x161218, roughness: 0.8 })
+        new THREE.MeshStandardMaterial({ color: 0xf4ede2, roughness: 0.86 })
       );
       matBack.position.z = 0.052;
       group.add(matBack);
@@ -906,6 +1356,23 @@
       );
       capMesh.position.set(0, -1.58, 0.03);
       group.add(capMesh);
+
+      // Tiny museum catalog number plate ("01".."06") beside the frame
+      const numCan = document.createElement('canvas');
+      numCan.width = 128; numCan.height = 96;
+      const nCtx = numCan.getContext('2d');
+      nCtx.fillStyle = '#c99b3c'; nCtx.fillRect(0, 0, 128, 96);
+      nCtx.strokeStyle = '#6e4b14'; nCtx.lineWidth = 6; nCtx.strokeRect(5, 5, 118, 86);
+      nCtx.fillStyle = '#24150a'; nCtx.font = 'bold 46px Georgia, serif';
+      nCtx.textAlign = 'center'; nCtx.textBaseline = 'middle';
+      nCtx.fillText(`0${idx + 1}`, 64, 50);
+      const numTex = new THREE.CanvasTexture(numCan); numTex.colorSpace = THREE.SRGBColorSpace;
+      const numTag = new THREE.Mesh(
+        new THREE.PlaneGeometry(0.24, 0.18),
+        new THREE.MeshStandardMaterial({ map: numTex, metalness: 0.65, roughness: 0.3 })
+      );
+      numTag.position.set(-1.18, -1.06, -0.02);
+      group.add(numTag);
 
       // Warm spotlight wall-wash glow on the cream wall around the frame
       const wash = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 4.1), wallWashMat);
@@ -1108,6 +1575,11 @@
           openGateAndEnter();
           return;
         }
+        const letterHits = raycaster.intersectObjects(clickableLetter);
+        if (letterHits.length > 0) {
+          letterModal.classList.add('open');
+          return;
+        }
         const hits = raycaster.intersectObjects(clickablePhotos);
         if (hits.length > 0) {
           const idx = hits[0].object.userData.frameIndex;
@@ -1127,6 +1599,11 @@
     }
     document.getElementById('close-photo').addEventListener('click', () => photoModal.classList.remove('open'));
     photoModal.addEventListener('click', (e) => { if (e.target === photoModal) photoModal.classList.remove('open'); });
+
+    // Love Letter Modal Logic
+    const letterModal = document.getElementById('letter-modal');
+    document.getElementById('close-letter').addEventListener('click', () => letterModal.classList.remove('open'));
+    letterModal.addEventListener('click', (e) => { if (e.target === letterModal) letterModal.classList.remove('open'); });
 
     // Quick-Jump Views
     const VIEWS = {
@@ -1254,6 +1731,20 @@
         mAttr.array[i * 3 + 1] += Math.sin(t * 0.45 + motePhases[i]) * 0.0009;
       }
       mAttr.needsUpdate = true;
+
+      // Flickering carpet candles
+      candleFlames.forEach((f) => {
+        const flick = Math.sin(t * 7.5 + f.phase) * 0.08 + Math.sin(t * 13.0 + f.phase * 2) * 0.05;
+        f.mesh.scale.set(1 + flick * 0.35, 1 + flick, 1 + flick * 0.35);
+        f.mesh.position.y = f.baseY + flick * 0.015;
+      });
+      if (rotatingHeartMesh) {
+        rotatingHeartMesh.rotation.y = t * 0.75;
+        rotatingHeartMesh.position.y = 1.38 + Math.sin(t * 1.4) * 0.04;
+      }
+      if (floatingEnvelope) {
+        floatingEnvelope.position.y = 1.13 + Math.sin(t * 1.8) * 0.025;
+      }
 
       // Floating hearts
       floatingHearts.forEach((h) => {
