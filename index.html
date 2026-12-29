@@ -300,7 +300,7 @@
 
     // Side wing walls flanking the entry gate
     [-3.6, 3.6].forEach((wx) => {
-      const wing = new THREE.Mesh(new THREE.BoxGeometry(3.2, roomH, 0.28), featureWallMat);
+      const wing = new THREE.Mesh(new THREE.BoxGeometry(3.2, roomH, 0.28), darkWallMat);
       wing.position.set(wx, roomH / 2, 0);
       gateGroup.add(wing);
     });
@@ -369,11 +369,11 @@
     scene.add(gateLight);
 
     const outerFloor = new THREE.Mesh(
-      new THREE.PlaneGeometry(roomW, 6),
+      new THREE.PlaneGeometry(roomW, 4.5),
       new THREE.MeshStandardMaterial({ color: 0x221c21, roughness: 0.35 })
     );
     outerFloor.rotation.x = -Math.PI / 2;
-    outerFloor.position.set(0, 0, 12.2);
+    outerFloor.position.set(0, -0.001, 13.25);
     scene.add(outerFloor);
 
     const outerCarpet = new THREE.Mesh(
@@ -381,7 +381,7 @@
       new THREE.MeshStandardMaterial({ color: 0x521223, roughness: 0.88 })
     );
     outerCarpet.rotation.x = -Math.PI / 2;
-    outerCarpet.position.set(0, 0.008, 11.2);
+    outerCarpet.position.set(0, 0.008, 11.5);
     scene.add(outerCarpet);
 
     // Wall Trim, Planter Flowers & Warm Sconces
@@ -694,6 +694,7 @@
     let yaw = 0, pitch = -0.03;
     let joyX = 0, joyY = 0;
     let activeGlide = null;
+    let gateOpened = false;
 
     const joyZone = document.getElementById('joystick-zone');
     const joyKnob = document.getElementById('joystick-knob');
@@ -795,14 +796,18 @@
     document.querySelectorAll('.nav-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const v = VIEWS[btn.dataset.view];
-        if (v) activeGlide = { pos: v.pos.clone(), yaw: v.yaw, pitch: v.pitch };
+        if (v) {
+          gateOpened = true;
+          activeGlide = { pos: v.pos.clone(), yaw: v.yaw, pitch: v.pitch };
+        }
       });
     });
 
-    let gateOpened = false;
     function openGateAndEnter() {
       gateOpened = true;
-      activeGlide = { pos: new THREE.Vector3(0, 1.85, 7.6), yaw: 0, pitch: -0.02 };
+      setTimeout(() => {
+        activeGlide = { pos: new THREE.Vector3(0, 1.85, 7.6), yaw: 0, pitch: -0.02 };
+      }, 380);
     }
 
     document.getElementById('enter-btn').addEventListener('click', () => {
@@ -895,10 +900,10 @@
         }
       }
 
-      // Smoothly swing entry gate doors open
-      const targetDoorAngle = gateOpened ? 1.85 : 0;
-      leftDoorPivot.rotation.y += (-targetDoorAngle - leftDoorPivot.rotation.y) * 0.06;
-      rightDoorPivot.rotation.y += (targetDoorAngle - rightDoorPivot.rotation.y) * 0.06;
+      // Smoothly swing entry gate doors inward into the museum
+      const targetDoorAngle = gateOpened ? 1.75 : 0;
+      leftDoorPivot.rotation.y += (targetDoorAngle - leftDoorPivot.rotation.y) * 0.085;
+      rightDoorPivot.rotation.y += (-targetDoorAngle - rightDoorPivot.rotation.y) * 0.085;
 
       // Floating hearts
       floatingHearts.forEach((h) => {
