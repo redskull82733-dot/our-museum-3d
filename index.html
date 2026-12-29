@@ -1,0 +1,1185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Our Museum — Forever Starts Now</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0b0e;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      color: #f8f2e9;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    #canvas-container {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+
+    /* Entrance Overlay */
+    #entrance-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 40;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #221720 0%, #0d0a0e 75%);
+      text-align: center;
+      padding: 24px;
+      transition: opacity 0.9s ease, visibility 0.9s ease;
+    }
+    #entrance-overlay.hidden {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .door-badge {
+      font-size: 12px;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: #e4c170;
+      margin-bottom: 12px;
+    }
+    .entrance-title {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: clamp(2rem, 7vw, 3.6rem);
+      font-weight: 600;
+      color: #fff6e6;
+      margin-bottom: 10px;
+      text-shadow: 0 4px 24px rgba(228, 193, 112, 0.25);
+    }
+    .entrance-sub {
+      max-width: 420px;
+      font-size: 15px;
+      line-height: 1.6;
+      color: #d6c8bc;
+      margin-bottom: 28px;
+    }
+    .gold-btn {
+      background: linear-gradient(135deg, #d4a84c, #f3d689, #b9862c);
+      color: #241608;
+      border: none;
+      padding: 14px 34px;
+      border-radius: 999px;
+      font-size: 16px;
+      font-weight: 700;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      box-shadow: 0 8px 28px rgba(212, 168, 76, 0.35);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .gold-btn:active { transform: scale(0.96); }
+
+    /* Top HUD */
+    #hud-top {
+      position: fixed;
+      top: 14px;
+      left: 14px;
+      right: 14px;
+      z-index: 20;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(18, 14, 20, 0.72);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(228, 193, 112, 0.3);
+      color: #f7ead7;
+      padding: 9px 15px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+    }
+
+    /* Bottom Navigation Controls */
+    #hud-bottom {
+      position: fixed;
+      bottom: 18px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 20;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+      width: calc(100% - 24px);
+      max-width: 520px;
+    }
+    .nav-btn {
+      background: rgba(18, 14, 20, 0.78);
+      backdrop-filter: blur(10px);
+      border: 1px solid rgba(228, 193, 112, 0.35);
+      color: #fff6e8;
+      padding: 11px 16px;
+      border-radius: 999px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+    }
+    .nav-btn:active { transform: scale(0.95); }
+    .nav-btn.primary {
+      background: linear-gradient(135deg, #d8436e, #ff6b94);
+      border-color: rgba(255, 180, 200, 0.5);
+      color: #fff;
+      box-shadow: 0 6px 20px rgba(216, 67, 110, 0.35);
+    }
+
+    /* Proposal Card UI */
+    #proposal-ui {
+      position: fixed;
+      bottom: 76px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 25;
+      width: calc(100% - 28px);
+      max-width: 420px;
+      background: rgba(20, 14, 22, 0.86);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(242, 211, 121, 0.45);
+      border-radius: 22px;
+      padding: 20px 18px;
+      text-align: center;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.55);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.4s ease;
+    }
+    #proposal-ui.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) translateY(0);
+    }
+    #proposal-ui h2 {
+      font-family: Georgia, 'Times New Roman', serif;
+      font-size: 24px;
+      color: #ffe8b3;
+      margin-bottom: 6px;
+    }
+    #proposal-ui p {
+      font-size: 13.5px;
+      color: #e0d3ca;
+      margin-bottom: 16px;
+    }
+    .proposal-actions {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #yes-btn {
+      background: linear-gradient(135deg, #e03e6b, #ff6b96);
+      color: #fff;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 28px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      box-shadow: 0 8px 22px rgba(224, 62, 107, 0.45);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), font-size 0.25s ease, padding 0.25s ease;
+    }
+    #no-btn {
+      background: rgba(255, 255, 255, 0.1);
+      color: #e6dad0;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 999px;
+      padding: 11px 20px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    /* Celebration Banner */
+    #celebration-banner {
+      position: fixed;
+      top: 70px;
+      left: 50%;
+      transform: translateX(-50%) scale(0.9);
+      z-index: 30;
+      background: rgba(24, 14, 22, 0.88);
+      border: 1px solid rgba(242, 211, 121, 0.65);
+      border-radius: 18px;
+      padding: 14px 24px;
+      text-align: center;
+      box-shadow: 0 12px 35px rgba(224, 62, 107, 0.35);
+      opacity: 0;
+      visibility: hidden;
+      transition: all 0.45s ease;
+      width: calc(100% - 36px);
+      max-width: 390px;
+    }
+    #celebration-banner.visible {
+      opacity: 1;
+      visibility: visible;
+      transform: translateX(-50%) scale(1);
+    }
+    #celebration-banner h3 {
+      font-family: Georgia, serif;
+      font-size: 22px;
+      color: #ffd984;
+      margin-bottom: 4px;
+    }
+    #celebration-banner p {
+      font-size: 13px;
+      color: #f4dce4;
+    }
+
+    /* Settings Modal */
+    #settings-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      background: rgba(8, 6, 10, 0.78);
+      backdrop-filter: blur(8px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+    #settings-modal.open { display: flex; }
+    .settings-card {
+      width: 100%;
+      max-width: 440px;
+      max-height: 86vh;
+      overflow-y: auto;
+      background: #1a151d;
+      border: 1px solid rgba(228, 193, 112, 0.35);
+      border-radius: 20px;
+      padding: 20px;
+    }
+    .settings-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+    .settings-header h3 {
+      font-family: Georgia, serif;
+      color: #f2d379;
+      font-size: 20px;
+    }
+    .close-btn {
+      background: none;
+      border: none;
+      color: #ccc;
+      font-size: 24px;
+      cursor: pointer;
+    }
+    .field {
+      margin-bottom: 12px;
+    }
+    .field label {
+      display: block;
+      font-size: 12.5px;
+      color: #d6c8bc;
+      margin-bottom: 5px;
+    }
+    .field input[type="text"],
+    .field input[type="file"] {
+      width: 100%;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-radius: 10px;
+      padding: 9px 11px;
+      color: #fff;
+      font-size: 13px;
+    }
+    .section-divider {
+      border: none;
+      border-top: 1px solid rgba(255, 255, 255, 0.1);
+      margin: 14px 0;
+    }
+    .hint-text {
+      font-size: 11.5px;
+      color: #b7a89c;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+    #model-status {
+      position: fixed;
+      top: 58px;
+      left: 14px;
+      z-index: 20;
+      font-size: 11.5px;
+      color: #e4c170;
+      background: rgba(18, 14, 20, 0.65);
+      padding: 5px 10px;
+      border-radius: 999px;
+      display: none;
+    }
+    @media (max-height: 520px) {
+      #hud-bottom { bottom: 10px; gap: 6px; }
+      .nav-btn { padding: 7px 12px; font-size: 12px; }
+      #proposal-ui { bottom: 54px; padding: 12px 14px; max-width: 360px; }
+      #proposal-ui h2 { font-size: 19px; }
+      #proposal-ui p { font-size: 12px; margin-bottom: 10px; }
+      #celebration-banner { top: 52px; padding: 10px 16px; }
+      #celebration-banner h3 { font-size: 18px; }
+    }
+  </style>
+
+  <!-- Three.js ES Module Import Map -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Entrance Screen -->
+  <div id="entrance-overlay">
+    <div class="door-badge">Private Exhibition</div>
+    <h1 class="entrance-title">Our Museum</h1>
+    <p class="entrance-sub">Every memory we made deserves a frame. Step inside, walk through our favourite moments, and reach the end of the hall.</p>
+    <button class="gold-btn" id="enter-btn">Enter Museum</button>
+  </div>
+
+  <!-- Top Controls -->
+  <div id="hud-top">
+    <div class="hud-pill" id="gallery-label">🏛️ Our Museum</div>
+    <button class="hud-pill" id="open-settings">⚙️ Customize</button>
+  </div>
+  <div id="model-status"></div>
+
+  <!-- Celebration Banner -->
+  <div id="celebration-banner">
+    <h3>Forever Starts Now ♥</h3>
+    <p>Better Together — Today, Tomorrow, Always.</p>
+  </div>
+
+  <!-- Interactive Proposal UI -->
+  <div id="proposal-ui">
+    <h2>Will you marry me? 💍</h2>
+    <p id="proposal-sub">Every chapter is brighter with you by my side.</p>
+    <div class="proposal-actions">
+      <button id="yes-btn">Yes ♥</button>
+      <button id="no-btn">No</button>
+    </div>
+  </div>
+
+  <!-- Bottom Camera Navigation -->
+  <div id="hud-bottom">
+    <button class="nav-btn" data-view="entrance">🚪 Entrance</button>
+    <button class="nav-btn" data-view="left">🖼️ Left Wall</button>
+    <button class="nav-btn" data-view="right">🖼️ Right Wall</button>
+    <button class="nav-btn primary" data-view="proposal">💍 Proposal Stage</button>
+  </div>
+
+  <!-- Settings Modal (Upload photos / GLB locally for instant preview) -->
+  <div id="settings-modal">
+    <div class="settings-card">
+      <div class="settings-header">
+        <h3>Customize Museum</h3>
+        <button class="close-btn" id="close-settings">&times;</button>
+      </div>
+
+      <div class="field">
+        <label>Museum / Wall Title</label>
+        <input type="text" id="input-title" value="OUR STORY" />
+      </div>
+      <div class="field">
+        <label>Pedestal Gold Plaque Text</label>
+        <input type="text" id="input-plaque" value="♥  Better Together  ♥" />
+      </div>
+
+      <hr class="section-divider" />
+      <div class="field">
+        <label>Upload 3D Couple Model (.glb) or Cutout (.png)</label>
+        <input type="file" id="input-model" accept=".glb,.gltf,.png,.jpg,.jpeg,.webp" />
+        <div class="hint-text">GitHub/Vercel par deploy karne ke liye bas <b>couple_proposal.glb</b> ko is <b>index.html</b> ke saath upload kar dein — wo apne aap load ho jayega.</div>
+      </div>
+
+      <hr class="section-divider" />
+      <div class="field"><label>Frame 1 (Left Wall)</label><input type="file" class="photo-upload" data-index="0" accept="image/*" /></div>
+      <div class="field"><label>Frame 2 (Left Wall)</label><input type="file" class="photo-upload" data-index="1" accept="image/*" /></div>
+      <div class="field"><label>Frame 3 (Left Wall)</label><input type="file" class="photo-upload" data-index="2" accept="image/*" /></div>
+      <div class="field"><label>Frame 4 (Right Wall)</label><input type="file" class="photo-upload" data-index="3" accept="image/*" /></div>
+      <div class="field"><label>Frame 5 (Right Wall)</label><input type="file" class="photo-upload" data-index="4" accept="image/*" /></div>
+      <div class="field"><label>Frame 6 (Right Wall)</label><input type="file" class="photo-upload" data-index="5" accept="image/*" /></div>
+
+      <button class="gold-btn" style="width:100%; margin-top:10px;" id="save-settings">Done</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+    import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+    import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+
+    // =========================================================
+    // 1. PERMANENT CONFIGURATION (Edit these for GitHub/Vercel)
+    // =========================================================
+    const CONFIG = {
+      wallTitle: 'OUR STORY',
+      wallSubtitle: 'Every moment with you is my favourite work of art.',
+      plaqueText: '♥  Better Together  ♥',
+      // Put couple_proposal.glb in the same folder as index.html
+      coupleGlbUrl: './couple_proposal.glb',
+      // Fallback transparent PNG cutout if .glb is not present
+      couplePngUrl: './couple_proposal.png',
+      // Relative paths to your 6 gallery photos in the root folder
+      frames: [
+        { url: './photo1.jpg', caption: 'Where It All Began' },
+        { url: './photo2.jpg', caption: 'My Favourite Smile' },
+        { url: './photo3.jpg', caption: 'Unforgettable Days' },
+        { url: './photo4.jpg', caption: 'Us Against The World' },
+        { url: './photo5.jpg', caption: 'Little Moments, Big Love' },
+        { url: './photo6.jpg', caption: 'Forever & Always' },
+      ],
+    };
+
+    // =========================================================
+    // 2. THREE.JS SCENE, CAMERA & RENDERER SETUP
+    // =========================================================
+    const container = document.getElementById('canvas-container');
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x120f14);
+    scene.fog = new THREE.FogExp2(0x120f14, 0.028);
+
+    const camera = new THREE.PerspectiveCamera(58, window.innerWidth / window.innerHeight, 0.1, 100);
+    camera.position.set(0, 1.9, 8.8);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.15;
+    container.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+    controls.dampingFactor = 0.06;
+    controls.maxPolarAngle = Math.PI / 2 - 0.04;
+    controls.minPolarAngle = 0.35;
+    controls.minDistance = 1.8;
+    controls.maxDistance = 12;
+    controls.target.set(0, 1.6, 2);
+
+    // =========================================================
+    // 3. LIGHTING
+    // =========================================================
+    const ambientLight = new THREE.AmbientLight(0xfff4e6, 0.7);
+    scene.add(ambientLight);
+
+    const hemiLight = new THREE.HemisphereLight(0xffe9d2, 0x261d29, 0.55);
+    scene.add(hemiLight);
+
+    // Ceiling gallery warm lights
+    [-5, 0, 5].forEach((zPos) => {
+      const pLight = new THREE.PointLight(0xffdfb8, 14, 16, 1.6);
+      pLight.position.set(0, 4.4, zPos);
+      scene.add(pLight);
+    });
+
+    // =========================================================
+    // 4. MUSEUM ARCHITECTURE (Floor, Walls, Ceiling, Feature Wall)
+    // =========================================================
+    const roomWidth = 10.5;
+    const roomHeight = 5.0;
+    const roomLength = 22.0;
+
+    // Warm marble-like floor
+    const floorMat = new THREE.MeshStandardMaterial({
+      color: 0x2a2328,
+      roughness: 0.28,
+      metalness: 0.15,
+    });
+    const floor = new THREE.Mesh(new THREE.PlaneGeometry(roomWidth, roomLength), floorMat);
+    floor.rotation.x = -Math.PI / 2;
+    floor.receiveShadow = true;
+    scene.add(floor);
+
+    // Red-velvet gallery carpet leading to proposal stage
+    const carpet = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.6, roomLength - 4),
+      new THREE.MeshStandardMaterial({ color: 0x4f1323, roughness: 0.88 })
+    );
+    carpet.rotation.x = -Math.PI / 2;
+    carpet.position.set(0, 0.008, 0.4);
+    carpet.receiveShadow = true;
+    scene.add(carpet);
+
+    // Cream gallery side walls
+    const wallMat = new THREE.MeshStandardMaterial({ color: 0xebe3d7, roughness: 0.85 });
+    const leftWall = new THREE.Mesh(new THREE.PlaneGeometry(roomLength, roomHeight), wallMat);
+    leftWall.rotation.y = Math.PI / 2;
+    leftWall.position.set(-roomWidth / 2, roomHeight / 2, 0);
+    leftWall.receiveShadow = true;
+    scene.add(leftWall);
+
+    const rightWall = new THREE.Mesh(new THREE.PlaneGeometry(roomLength, roomHeight), wallMat);
+    rightWall.rotation.y = -Math.PI / 2;
+    rightWall.position.set(roomWidth / 2, roomHeight / 2, 0);
+    rightWall.receiveShadow = true;
+    scene.add(rightWall);
+
+    // Back Feature Black Wall behind proposal stage
+    const featureWallMat = new THREE.MeshStandardMaterial({ color: 0x161418, roughness: 0.55, metalness: 0.1 });
+    const backWall = new THREE.Mesh(new THREE.PlaneGeometry(roomWidth, roomHeight), featureWallMat);
+    backWall.position.set(0, roomHeight / 2, -roomLength / 2);
+    backWall.receiveShadow = true;
+    scene.add(backWall);
+
+    // Entrance rear wall
+    const frontWall = new THREE.Mesh(new THREE.PlaneGeometry(roomWidth, roomHeight), featureWallMat);
+    frontWall.rotation.y = Math.PI;
+    frontWall.position.set(0, roomHeight / 2, roomLength / 2);
+    scene.add(frontWall);
+
+    // Ceiling
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(roomWidth, roomLength),
+      new THREE.MeshStandardMaterial({ color: 0x1b171f, roughness: 0.9 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = roomHeight;
+    scene.add(ceiling);
+
+    // Feature Wall Title Plaque
+    function createWallTitleTexture(title, subtitle) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 320;
+      const ctx = c.getContext('2d');
+      ctx.fillStyle = '#161418';
+      ctx.fillRect(0, 0, c.width, c.height);
+
+      ctx.strokeStyle = '#d8b058';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(24, 24, c.width - 48, c.height - 48);
+
+      ctx.fillStyle = '#f3d485';
+      ctx.font = '600 78px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(title, c.width / 2, 145);
+
+      ctx.fillStyle = '#dcd0c5';
+      ctx.font = 'italic 30px Georgia, serif';
+      ctx.fillText(subtitle, c.width / 2, 225);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const wallTitleMat = new THREE.MeshStandardMaterial({
+      map: createWallTitleTexture(CONFIG.wallTitle, CONFIG.wallSubtitle),
+      roughness: 0.4,
+    });
+    const wallTitleMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 1.6), wallTitleMat);
+    wallTitleMesh.position.set(0, 3.65, -roomLength / 2 + 0.04);
+    scene.add(wallTitleMesh);
+
+    // =========================================================
+    // 5. PHOTO GALLERY FRAMES (6 Frames — 3 Left, 3 Right)
+    // =========================================================
+    const photoMeshes = [];
+    const textureLoader = new THREE.TextureLoader();
+
+    function createPlaceholderCanvas(index, caption) {
+      const c = document.createElement('canvas');
+      c.width = 512;
+      c.height = 640;
+      const ctx = c.getContext('2d');
+      const grad = ctx.createLinearGradient(0, 0, 512, 640);
+      grad.addColorStop(0, '#2c1f2b');
+      grad.addColorStop(1, '#19131c');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 512, 640);
+
+      ctx.strokeStyle = 'rgba(242, 211, 121, 0.4)';
+      ctx.lineWidth = 6;
+      ctx.strokeRect(24, 24, 464, 592);
+
+      ctx.fillStyle = '#f2d379';
+      ctx.font = '64px Georgia, serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('♥', 256, 250);
+
+      ctx.fillStyle = '#f5ebe0';
+      ctx.font = '600 32px Georgia, serif';
+      ctx.fillText(`Memory #${index + 1}`, 256, 330);
+
+      ctx.fillStyle = '#cbbcb0';
+      ctx.font = 'italic 24px Georgia, serif';
+      ctx.fillText(caption, 256, 385);
+
+      ctx.fillStyle = '#a39286';
+      ctx.font = '18px sans-serif';
+      ctx.fillText('Tap ⚙️ Customize to upload photo', 256, 540);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const goldFrameMat = new THREE.MeshStandardMaterial({
+      color: 0xd9b056,
+      metalness: 0.72,
+      roughness: 0.28,
+    });
+
+    const framePositions = [
+      { x: -roomWidth / 2 + 0.06, z: 5.0, ry: Math.PI / 2 },
+      { x: -roomWidth / 2 + 0.06, z: 0.5, ry: Math.PI / 2 },
+      { x: -roomWidth / 2 + 0.06, z: -4.0, ry: Math.PI / 2 },
+      { x: roomWidth / 2 - 0.06, z: 5.0, ry: -Math.PI / 2 },
+      { x: roomWidth / 2 - 0.06, z: 0.5, ry: -Math.PI / 2 },
+      { x: roomWidth / 2 - 0.06, z: -4.0, ry: -Math.PI / 2 },
+    ];
+
+    const matBackingMat = new THREE.MeshStandardMaterial({
+      color: 0x161218,
+      roughness: 0.8,
+    });
+    const maxAnisotropy = Math.min(renderer.capabilities.getMaxAnisotropy(), 8);
+
+    function applyPhotoTexture(photoPlane, tex) {
+      tex.colorSpace = THREE.SRGBColorSpace;
+      tex.anisotropy = maxAnisotropy;
+      tex.generateMipmaps = true;
+      tex.minFilter = THREE.LinearMipmapLinearFilter;
+      tex.magFilter = THREE.LinearFilter;
+      tex.needsUpdate = true;
+
+      if (tex.image && tex.image.width && tex.image.height) {
+        const frameW = 1.92;
+        const frameH = 2.42;
+        const frameAspect = frameW / frameH;
+        const imgAspect = tex.image.width / tex.image.height;
+        if (imgAspect > frameAspect) {
+          photoPlane.scale.set(1, (frameW / imgAspect) / frameH, 1);
+        } else {
+          photoPlane.scale.set((frameH * imgAspect) / frameW, 1, 1);
+        }
+      }
+
+      photoPlane.material.map = tex;
+      photoPlane.material.needsUpdate = true;
+    }
+
+    framePositions.forEach((pos, idx) => {
+      const group = new THREE.Group();
+      group.position.set(pos.x, 2.35, pos.z);
+      group.rotation.y = pos.ry;
+
+      const outerFrame = new THREE.Mesh(new THREE.BoxGeometry(2.15, 2.65, 0.1), goldFrameMat);
+      outerFrame.castShadow = true;
+      group.add(outerFrame);
+
+      const matBacking = new THREE.Mesh(new THREE.PlaneGeometry(1.96, 2.46), matBackingMat);
+      matBacking.position.z = 0.052;
+      group.add(matBacking);
+
+      const photoMat = new THREE.MeshStandardMaterial({
+        map: createPlaceholderCanvas(idx, CONFIG.frames[idx].caption),
+        roughness: 0.45,
+      });
+      const photoPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.92, 2.42), photoMat);
+      photoPlane.position.z = 0.056;
+      group.add(photoPlane);
+      photoMeshes.push(photoPlane);
+
+      if (CONFIG.frames[idx].url) {
+        textureLoader.load(
+          CONFIG.frames[idx].url,
+          (tex) => applyPhotoTexture(photoPlane, tex),
+          undefined,
+          () => { /* Keep placeholder if image is not present yet */ }
+        );
+      }
+
+      scene.add(group);
+    });
+
+    // =========================================================
+    // 6. PROPOSAL STAGE (Black Pedestal + Gold Plaque + Couple + Hearts)
+    // =========================================================
+    const stageGroup = new THREE.Group();
+    stageGroup.position.set(0, 0, -7.2);
+    scene.add(stageGroup);
+
+    // Matte Black Circular 3D Pedestal
+    const pedestalMat = new THREE.MeshStandardMaterial({
+      color: 0x1a1a1e,
+      roughness: 0.36,
+      metalness: 0.25,
+    });
+    const baseMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.62, 0.28, 64), pedestalMat);
+    baseMesh.position.y = 0.14;
+    baseMesh.receiveShadow = true;
+    baseMesh.castShadow = true;
+    stageGroup.add(baseMesh);
+
+    const rimMesh = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.5, 0.06, 64), pedestalMat);
+    rimMesh.position.y = 0.31;
+    rimMesh.receiveShadow = true;
+    stageGroup.add(rimMesh);
+
+    // Curved Brushed-Gold Plaque ("♥ Better Together ♥")
+    function createPlaqueTexture(text) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 256;
+      const ctx = c.getContext('2d');
+
+      const grad = ctx.createLinearGradient(0, 0, 1024, 256);
+      grad.addColorStop(0, '#c69738');
+      grad.addColorStop(0.5, '#f6db88');
+      grad.addColorStop(1, '#b48125');
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 1024, 256);
+
+      ctx.strokeStyle = '#755013';
+      ctx.lineWidth = 8;
+      ctx.strokeRect(12, 12, 1000, 232);
+
+      ctx.fillStyle = '#331d0e';
+      ctx.font = 'italic 600 88px Georgia, "Times New Roman", serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(text, 512, 134);
+
+      const tex = new THREE.CanvasTexture(c);
+      tex.colorSpace = THREE.SRGBColorSpace;
+      return tex;
+    }
+
+    const plaqueMat = new THREE.MeshStandardMaterial({
+      map: createPlaqueTexture(CONFIG.plaqueText),
+      metalness: 0.72,
+      roughness: 0.26,
+    });
+    const plaqueMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(1.57, 1.6, 0.17, 48, 1, true, -0.46, 0.92),
+      plaqueMat
+    );
+    plaqueMesh.position.y = 0.14;
+    stageGroup.add(plaqueMesh);
+
+    // Anchor for Couple Model
+    const coupleAnchor = new THREE.Group();
+    coupleAnchor.position.y = 0.34;
+    stageGroup.add(coupleAnchor);
+
+    // Spotlight on Couple
+    const stageSpot = new THREE.SpotLight(0xfff1dc, 28, 14, Math.PI / 4, 0.45, 1.2);
+    stageSpot.position.set(0, 4.6, 2.8);
+    stageSpot.target = coupleAnchor;
+    stageSpot.castShadow = true;
+    stageGroup.add(stageSpot);
+
+    const rimPinkLight = new THREE.PointLight(0xff7aa2, 6, 8);
+    rimPinkLight.position.set(0, 2.2, -1.6);
+    stageGroup.add(rimPinkLight);
+
+    // Floating 3D Pink Hearts above Ring Box
+    const heartShape = new THREE.Shape();
+    heartShape.moveTo(0, 0);
+    heartShape.bezierCurveTo(0, 0.05, -0.08, 0.12, -0.14, 0.06);
+    heartShape.bezierCurveTo(-0.2, 0, -0.12, -0.1, 0, -0.18);
+    heartShape.bezierCurveTo(0.12, -0.1, 0.2, 0, 0.14, 0.06);
+    heartShape.bezierCurveTo(0.08, 0.12, 0, 0.05, 0, 0);
+
+    const heartGeo = new THREE.ExtrudeGeometry(heartShape, {
+      depth: 0.04,
+      bevelEnabled: true,
+      bevelThickness: 0.015,
+      bevelSize: 0.015,
+      bevelSegments: 4,
+    });
+    const heartMat = new THREE.MeshStandardMaterial({
+      color: 0xff4d7d,
+      emissive: 0x5c001d,
+      roughness: 0.22,
+      metalness: 0.12,
+    });
+
+    const floatingHearts = [];
+    [
+      { x: 0.02, y: 1.55, z: 0.22, s: 0.65, speed: 1.7, phase: 0 },
+      { x: 0.15, y: 1.78, z: 0.24, s: 0.95, speed: 1.35, phase: 1.7 },
+    ].forEach((cfg) => {
+      const h = new THREE.Mesh(heartGeo, heartMat);
+      h.position.set(cfg.x, cfg.y, cfg.z);
+      h.scale.setScalar(cfg.s);
+      stageGroup.add(h);
+      floatingHearts.push({ mesh: h, baseY: cfg.y, speed: cfg.speed, phase: cfg.phase });
+    });
+
+    // =========================================================
+    // 7. COUPLE LOADER (.glb + Draco support -> .png -> Fallback)
+    // =========================================================
+    const statusBadge = document.getElementById('model-status');
+    function showStatus(msg) {
+      statusBadge.textContent = msg;
+      statusBadge.style.display = 'block';
+      clearTimeout(showStatus._t);
+      showStatus._t = setTimeout(() => { statusBadge.style.display = 'none'; }, 3500);
+    }
+
+    function clearCoupleAnchor() {
+      while (coupleAnchor.children.length > 0) {
+        coupleAnchor.remove(coupleAnchor.children[0]);
+      }
+    }
+
+    // Simple fallback sculpted couple if no file is uploaded yet
+    function buildFallbackCouple() {
+      clearCoupleAnchor();
+      const group = new THREE.Group();
+      const skinMat = new THREE.MeshStandardMaterial({ color: 0xf1c29b, roughness: 0.6 });
+      const dressMat = new THREE.MeshStandardMaterial({ color: 0x1c1c20, roughness: 0.65 });
+      const shirtMat = new THREE.MeshStandardMaterial({ color: 0x16389c, roughness: 0.55 });
+      const pantsMat = new THREE.MeshStandardMaterial({ color: 0x2a2c32, roughness: 0.7 });
+      const hairMat = new THREE.MeshStandardMaterial({ color: 0x181414, roughness: 0.8 });
+
+      // Standing girl (left)
+      const girl = new THREE.Group();
+      girl.position.set(-0.48, 0, 0);
+      const gDress = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.15, 24), dressMat);
+      gDress.position.y = 0.75;
+      girl.add(gDress);
+      const gHead = new THREE.Mesh(new THREE.SphereGeometry(0.18, 24, 24), skinMat);
+      gHead.position.y = 1.52;
+      girl.add(gHead);
+      const gHair = new THREE.Mesh(new THREE.SphereGeometry(0.195, 24, 24, 0, Math.PI * 2, 0, Math.PI * 0.6), hairMat);
+      gHair.position.set(0, 1.55, -0.02);
+      girl.add(gHair);
+      group.add(girl);
+
+      // Kneeling boy (right)
+      const boy = new THREE.Group();
+      boy.position.set(0.45, 0, 0.05);
+      const bLeg = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.52, 0.36), pantsMat);
+      bLeg.position.y = 0.26;
+      boy.add(bLeg);
+      const bTorso = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.65, 20), shirtMat);
+      bTorso.position.y = 0.82;
+      boy.add(bTorso);
+      const bHead = new THREE.Mesh(new THREE.SphereGeometry(0.175, 24, 24), skinMat);
+      bHead.position.y = 1.32;
+      boy.add(bHead);
+      const bHair = new THREE.Mesh(new THREE.SphereGeometry(0.185, 20, 20, 0, Math.PI * 2, 0, Math.PI * 0.5), hairMat);
+      bHair.position.y = 1.36;
+      boy.add(bHair);
+
+      // Red velvet ring box
+      const ringBox = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.1, 0.12),
+        new THREE.MeshStandardMaterial({ color: 0x8a0d24, roughness: 0.4 })
+      );
+      ringBox.position.set(-0.32, 0.98, 0.08);
+      boy.add(ringBox);
+
+      group.add(boy);
+      coupleAnchor.add(group);
+    }
+
+    const gltfLoader = new GLTFLoader();
+    const dracoLoader = new DRACOLoader();
+    dracoLoader.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/');
+    gltfLoader.setDRACOLoader(dracoLoader);
+
+    function loadGlbModel(url, onFail) {
+      showStatus('Loading 3D couple...');
+      gltfLoader.load(
+        url,
+        (gltf) => {
+          clearCoupleAnchor();
+          const model = gltf.scene;
+          const box = new THREE.Box3().setFromObject(model);
+          const size = box.getSize(new THREE.Vector3());
+          const maxDim = Math.max(size.x, size.y, size.z) || 1;
+          const scale = 2.15 / maxDim;
+          model.scale.setScalar(scale);
+
+          const scaledBox = new THREE.Box3().setFromObject(model);
+          const center = scaledBox.getCenter(new THREE.Vector3());
+          model.position.x -= center.x;
+          model.position.z -= center.z;
+          model.position.y -= scaledBox.min.y;
+
+          model.traverse((child) => {
+            if (child.isMesh) {
+              child.castShadow = true;
+              child.receiveShadow = true;
+            }
+          });
+          coupleAnchor.add(model);
+          showStatus('3D Couple Loaded ♥');
+        },
+        undefined,
+        () => {
+          if (onFail) onFail();
+        }
+      );
+    }
+
+    function loadPngCutout(url, onFail) {
+      textureLoader.load(
+        url,
+        (tex) => {
+          clearCoupleAnchor();
+          tex.colorSpace = THREE.SRGBColorSpace;
+          const aspect = tex.image ? tex.image.width / tex.image.height : 0.78;
+          const height = 2.15;
+          const card = new THREE.Mesh(
+            new THREE.PlaneGeometry(height * aspect, height),
+            new THREE.MeshStandardMaterial({
+              map: tex,
+              transparent: true,
+              alphaTest: 0.1,
+              side: THREE.DoubleSide,
+              roughness: 0.55,
+            })
+          );
+          card.position.y = height / 2 - 0.04;
+          coupleAnchor.add(card);
+          showStatus('Couple Image Loaded ♥');
+        },
+        undefined,
+        () => {
+          if (onFail) onFail();
+        }
+      );
+    }
+
+    // Try loading couple_proposal.glb -> then couple_proposal.png -> then fallback
+    loadGlbModel(CONFIG.coupleGlbUrl, () => {
+      loadPngCutout(CONFIG.couplePngUrl, () => {
+        buildFallbackCouple();
+      });
+    });
+
+    // =========================================================
+    // 8. FALLING HEARTS & PETALS CELEBRATION
+    // =========================================================
+    let celebrating = false;
+    const celebrationParticles = [];
+    const petalGeo = new THREE.CircleGeometry(0.08, 6);
+
+    function startCelebration() {
+      if (celebrating) return;
+      celebrating = true;
+      document.getElementById('proposal-ui').classList.remove('visible');
+      document.getElementById('celebration-banner').classList.add('visible');
+
+      const colors = [0xff4d7d, 0xff85a2, 0xf2d379, 0xd91e4f];
+      for (let i = 0; i < 95; i++) {
+        const isHeart = i % 3 === 0;
+        const mat = new THREE.MeshStandardMaterial({
+          color: colors[i % colors.length],
+          emissive: 0x330010,
+          side: THREE.DoubleSide,
+          roughness: 0.35,
+        });
+        const mesh = new THREE.Mesh(isHeart ? heartGeo : petalGeo, mat);
+        if (isHeart) mesh.scale.setScalar(0.45 + Math.random() * 0.35);
+        mesh.position.set(
+          (Math.random() - 0.5) * 9,
+          3.2 + Math.random() * 4.5,
+          -7.2 + (Math.random() - 0.5) * 7
+        );
+        scene.add(mesh);
+        celebrationParticles.push({
+          mesh,
+          vy: 0.012 + Math.random() * 0.018,
+          vx: (Math.random() - 0.5) * 0.01,
+          rotSpeed: (Math.random() - 0.5) * 0.06,
+        });
+      }
+    }
+
+    // =========================================================
+    // 9. CAMERA GLIDE VIEWS & PROPOSAL INTERACTION
+    // =========================================================
+    const VIEWS = {
+      entrance: { pos: new THREE.Vector3(0, 1.9, 8.8), target: new THREE.Vector3(0, 1.7, 1.5), showProposal: false },
+      left:     { pos: new THREE.Vector3(1.4, 2.2, 0.5), target: new THREE.Vector3(-5.0, 2.3, 0.5), showProposal: false },
+      right:    { pos: new THREE.Vector3(-1.4, 2.2, 0.5), target: new THREE.Vector3(5.0, 2.3, 0.5), showProposal: false },
+      proposal: { pos: new THREE.Vector3(0, 1.85, -3.5), target: new THREE.Vector3(0, 1.35, -7.2), showProposal: true },
+    };
+
+    let activeGlide = null;
+
+    function goToView(name) {
+      const v = VIEWS[name];
+      if (!v) return;
+      activeGlide = { pos: v.pos.clone(), target: v.target.clone() };
+      const ui = document.getElementById('proposal-ui');
+      if (v.showProposal && !celebrating) {
+        ui.classList.add('visible');
+      } else {
+        ui.classList.remove('visible');
+      }
+    }
+
+    document.querySelectorAll('.nav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => goToView(btn.dataset.view));
+    });
+
+    // Cancel auto-glide when user drags manually
+    controls.addEventListener('start', () => { activeGlide = null; });
+
+    // Entrance button
+    document.getElementById('enter-btn').addEventListener('click', () => {
+      document.getElementById('entrance-overlay').classList.add('hidden');
+      goToView('entrance');
+    });
+
+    // Growing "Yes" Button Logic
+    const yesBtn = document.getElementById('yes-btn');
+    const noBtn = document.getElementById('no-btn');
+    const noMessages = [
+      'Are you sure? 🥺',
+      'Think again! 💭',
+      'Pretty please? 🌹',
+      'My heart is right here ♥',
+      'Just tap Yes already! 😄',
+    ];
+    let noCount = 0;
+
+    noBtn.addEventListener('click', () => {
+      noCount++;
+      const scale = Math.min(1 + noCount * 0.24, 2.35);
+      yesBtn.style.transform = `scale(${scale})`;
+      yesBtn.style.margin = `${noCount * 4}px ${noCount * 8}px`;
+      noBtn.textContent = noMessages[(noCount - 1) % noMessages.length];
+      if (noCount >= 5) {
+        noBtn.style.opacity = '0.55';
+        noBtn.style.fontSize = '12px';
+      }
+    });
+
+    yesBtn.addEventListener('click', () => {
+      startCelebration();
+    });
+
+    // =========================================================
+    // 10. SETTINGS MODAL (LIVE LOCAL UPLOADS)
+    // =========================================================
+    const modal = document.getElementById('settings-modal');
+    document.getElementById('open-settings').addEventListener('click', () => modal.classList.add('open'));
+    document.getElementById('close-settings').addEventListener('click', () => modal.classList.remove('open'));
+    document.getElementById('save-settings').addEventListener('click', () => {
+      const newTitle = document.getElementById('input-title').value.trim() || CONFIG.wallTitle;
+      const newPlaque = document.getElementById('input-plaque').value.trim() || CONFIG.plaqueText;
+      wallTitleMat.map = createWallTitleTexture(newTitle, CONFIG.wallSubtitle);
+      wallTitleMat.needsUpdate = true;
+      plaqueMat.map = createPlaqueTexture(newPlaque);
+      plaqueMat.needsUpdate = true;
+      modal.classList.remove('open');
+    });
+
+    document.getElementById('input-model').addEventListener('change', (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const blobUrl = URL.createObjectURL(file);
+      if (file.name.toLowerCase().endsWith('.glb') || file.name.toLowerCase().endsWith('.gltf')) {
+        loadGlbModel(blobUrl);
+      } else {
+        loadPngCutout(blobUrl);
+      }
+      goToView('proposal');
+    });
+
+    document.querySelectorAll('.photo-upload').forEach((input) => {
+      input.addEventListener('change', (e) => {
+        const file = e.target.files[0];
+        const idx = Number(e.target.dataset.index);
+        if (!file || !photoMeshes[idx]) return;
+        const blobUrl = URL.createObjectURL(file);
+        textureLoader.load(blobUrl, (tex) => {
+          applyPhotoTexture(photoMeshes[idx], tex);
+        });
+      });
+    });
+
+    // =========================================================
+    // 11. ANIMATION LOOP & RESIZE
+    // =========================================================
+    const clock = new THREE.Clock();
+
+    function animate() {
+      requestAnimationFrame(animate);
+      const t = clock.getElapsedTime();
+
+      // Smooth camera glide
+      if (activeGlide) {
+        camera.position.lerp(activeGlide.pos, 0.055);
+        controls.target.lerp(activeGlide.target, 0.055);
+        if (camera.position.distanceTo(activeGlide.pos) < 0.04) {
+          activeGlide = null;
+        }
+      }
+
+      // Gentle celebration orbit around the couple
+      if (celebrating && !activeGlide) {
+        camera.position.x = Math.sin(t * 0.35) * 3.4;
+        camera.position.z = -7.2 + Math.cos(t * 0.35) * 3.4;
+        camera.position.y = 1.85;
+        controls.target.set(0, 1.35, -7.2);
+      }
+
+      // Floating hearts animation above ring box
+      floatingHearts.forEach((h) => {
+        h.mesh.position.y = h.baseY + Math.sin(t * h.speed + h.phase) * 0.07;
+        h.mesh.rotation.y = Math.sin(t * 1.1 + h.phase) * 0.25;
+      });
+
+      // Falling celebration hearts & petals
+      if (celebrating) {
+        celebrationParticles.forEach((p) => {
+          p.mesh.position.y -= p.vy;
+          p.mesh.position.x += Math.sin(t * 1.5 + p.mesh.position.z) * 0.005 + p.vx;
+          p.mesh.rotation.x += p.rotSpeed;
+          p.mesh.rotation.y += p.rotSpeed;
+          if (p.mesh.position.y < 0.1) {
+            p.mesh.position.y = 4.8 + Math.random() * 1.5;
+          }
+        });
+      }
+
+      controls.update();
+      renderer.render(scene, camera);
+    }
+    animate();
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+  </script>
+</body>
+</html>
